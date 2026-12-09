@@ -1,0 +1,84 @@
+---
+title: 'DNS 异常排查指南：解决能上 QQ 微信但打不开网页、域名解析错乱与泄漏'
+description: '提供系统化的 DNS 异常定位方法，解决代理开启后国内网站变慢、境外域名被污染解析或本地缓存导致的配置不生效问题。'
+category: 'troubleshooting'
+categoryLabel: '故障排查'
+primaryKeyword: 'DNS异常排查'
+searchIntent: '排查并修复代理使用过程中出现的 DNS 解析失败、污染与国内网站变慢问题'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['DNS异常', 'DNS缓存', 'Fake-IP', '故障排查']
+featured: false
+readingTime: '约 6 分钟'
+diagram: '/images/diagrams/dns-leak-prevention.svg'
+---
+
+## 核心结论
+
+当出现「客户端显示已连接、节点延迟也正常，但浏览器打开网页始终提示 `DNS_PROBE_FINISHED_NXDOMAIN` 或能登聊天软件却打不开任何网页」时，问题几乎 100% 出在 **DNS 解析链路异常或系统缓存未刷新**。修复的核心路径是：**确认客户端内置 DNS 引擎已启用（推荐 Fake-IP + 加密 DoH 分流）、关闭浏览器自带独立安全 DNS 冲突项、清理操作系统与浏览器陈旧 DNS 缓存，并将物理网卡 DNS 恢复为自动获取**。
+
+---
+
+## 原理说明
+
+在代理软件工作时，域名解析比直连上网多了一层协调过程。如果操作系统、浏览器和代理客户端三者各干各的，就会产生冲突：
+- **DNS 污染残留**：在未开启代理前，系统可能已经从本地运营商拿到了一个被污染的错误 IP 并写入系统缓存（TTL 有效期内）。开启代理后，若客户端未接管 DNS 或未刷新缓存，浏览器仍会拿着旧的错误 IP 去连接。
+- **浏览器内置 DoH 绕过代理**：现代 Chrome/Edge/Firefox 默认可能开启了「使用安全 DNS（DNS-over-HTTPS）」。这会导致浏览器把 DNS 查询打包成 HTTPS 请求发往固定公共服务器，有时会绕过本地代理内核的 `Fake-IP` 引擎，导致规则分流无法识别原始域名，甚至在断网环境下直接报错。
+
+---
+
+## 实际操作步骤
+
+按以下五步彻底清理并重建健康的 DNS 解析环境：
+
+### 第一步：检查客户端 DNS 开关与模式
+
+打开主力客户端（如 Clash Verge Rev、Stash 或 sing-box），确认配置文件中的 `dns.enable` 为 `true`，且优先使用 `fake-ip` 模式与标准国内/国际加密上游（参见 [DNS 解析与防泄漏技术](/articles/dns-resolution-and-leak-prevention/)）。
+
+### 第二步：关闭浏览器的独立「安全 DNS」功能
+
+在 Chrome 或 Edge 浏览器地址栏输入 `chrome://settings/security`（Edge 为 `edge://settings/privacy`），找到 **「使用安全 DNS」** 选项并将其**关闭**。让域名解析统一交由代理内核的分流 DNS 引擎接管，避免双层解析打架。
+
+### 第三步：清理操作系统与浏览器 DNS 缓存
+
+每次切换 DNS 模式或修复配置后，务必执行一次强制清缓存：
+- **Windows**：打开命令提示符或 PowerShell 运行 `ipconfig /flushdns`。
+- **macOS**：在终端运行 `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`。
+- **浏览器**：访问 `chrome://net-internals/#dns` 点击 **「Clear host cache」**，然后刷新网页。
+
+### 第四步：检查物理网卡是否被修改过静态 DNS
+
+打开系统网络适配器设置，确保本地 Wi-Fi 或以太网的 IPv4 DNS 处于「自动获取 DNS 服务器地址」或仅设为常规可靠公共地址（如路由器网关），不要保留已失效的第三方本地代理软件留下的 `127.0.0.1` 或 `198.18.0.2` 残留设置。
+
+### 第五步：验证国内直连与境外解析是否各归其位
+
+开启代理后，分别测试一个国内主流视频/门户网站与一个境外技术站点。同时访问公共 DNS 检测页确认未暴露本地运营商 DNS。
+
+---
+
+## 问题排查
+
+如果按照上述步骤清理后仍有局部域名异常，可排查以下两项：
+
+- **Fake-IP 模式下部分内网域名或特定国内软件联网失败**：该软件可能无法正确处理 `198.18.x.x` 虚拟地址，需将该域名加入客户端配置的 `fake-ip-filter` 白名单中，使其返回真实 IP。
+- **关闭代理后电脑彻底无法解析任何域名**：检查是否曾在路由器或电脑网卡属性中手动写死了 `127.0.0.1` 作为本地 DNS，将其改回自动获取即可立刻恢复。
+
+---
+
+## FAQ
+
+**Q1：为什么我能发微信消息，但浏览器所有网页都打不开？**
+微信等即时通讯软件的后台服务器大量直接通过内置 IP 列表建立长连接，不完全依赖系统 DNS；而浏览器打开网页高度依赖 DNS 将域名转为 IP。因此「能上聊天软件但打不开网页」是最典型的 DNS 解析异常或系统代理端口残留症状。
+
+**Q2：开启 TUN 模式还需要手动改电脑网卡的 DNS 吗？**
+不需要。TUN 模式接管三层网络后会自动劫持端口 53 的 DNS 查询报文并交由内置 DNS 引擎处理，保持物理网卡默认自动获取即可。
+
+---
+
+## 延伸阅读
+
+- [DNS 解析与防泄漏技术（Fake-IP 与 DoH）](/articles/dns-resolution-and-leak-prevention/)
+- [系统代理冲突排查与恢复](/articles/system-proxy-conflict-fix/)
+- [连接失败诊断与系统化排查](/articles/connection-failed-diagnosis/)
+- [规则分流配置实战](/articles/rule-routing-configuration/)

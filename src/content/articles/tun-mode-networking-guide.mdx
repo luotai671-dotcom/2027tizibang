@@ -1,0 +1,86 @@
+---
+title: 'TUN 模式网络原理与配置指南：解决终端、Git、Docker 与游戏不走代理'
+description: '对比系统代理与 TUN 虚拟网卡的技术差异，详解 Windows 与 macOS 上安装服务模式、启用 TUN 接管及避免路由环路的完整步骤。'
+category: 'clients'
+categoryLabel: '客户端教程'
+primaryKeyword: 'TUN模式配置'
+searchIntent: '理解 TUN 虚拟网卡模式的工作原理并正确在桌面端配置全局应用接管'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['TUN模式', '虚拟网卡', '终端代理', '桌面配置']
+featured: false
+readingTime: '约 6 分钟'
+diagram: '/images/diagrams/tun-vs-system-proxy.svg'
+---
+
+## 核心结论
+
+「系统代理（System Proxy）」只是一份写给浏览器看的建议，大量命令行终端、开发工具（`git`、`npm`、`docker`）、桌面独立软件与游戏客户端默认都会忽略它；而 **TUN 模式通过在操作系统网络层创建一块虚拟网卡并接管默认路由，实现了对整机所有应用 TCP 与 UDP 流量的透明拦截与规则分流**。开启 TUN 模式时，务必同时注意**关闭多余的系统代理开关、保持仅单一主客户端运行、并配合 Fake-IP DNS 防止局域网访问与本地环路异常**。
+
+---
+
+## 原理说明
+
+要准确把握何时该用系统代理、何时必须开启 TUN 模式，需要理解两者在操作系统协议栈中所处的不同位置：
+
+### 1. 系统代理（应用层 L7 建议机制）
+
+当客户端开启「系统代理」时，它仅仅是在 Windows 注册表或 macOS 网络偏好设置中填入一个本地地址（如 `127.0.0.1:7897`）。浏览器每次请求网页时会主动把数据包发往这个端口。但对于不遵循系统代理环境变量的底层程序（如 PowerShell、WSL2 子系统、Python 脚本或 C++ 桌面端软件），它们会直接向物理网卡发起连接，完全绕过代理软件。
+
+### 2. TUN 虚拟网卡模式（网络层 L3 透明接管）
+
+TUN（Network Tunnel）是操作系统内核支持的三层虚拟网络接口设备。当客户端开启 TUN 模式时，底层内核（如 Mihomo 或 sing-box）会在系统里注册一张虚拟网卡，并修改系统路由表（或接管 `0.0.0.0/1` 与 `128.0.0.0/1` 路由），使全机所有出站 IP 数据包在离开物理网卡前，先进入这张虚拟网卡，由代理内核解包、读取目标 IP/端口并结合 Fake-IP 映射还原出原始域名，再根据 `Rule` 规则表决定直连发送还是加密转发。由于接管发生在操作系统网络层，上层应用完全无需感知代理的存在，实现了真正的「无感全接管」。
+
+---
+
+## 实际操作步骤
+
+在 Windows 或 macOS 上以 Clash Verge Rev（或 v2rayN）为例，按以下四步安全启用 TUN 模式：
+
+### 第一步：安装服务模式（Service Mode）或以管理员权限启动
+
+创建虚拟网卡与修改系统路由表属于操作系统高权限操作：
+- **Clash Verge Rev**：进入左侧 **「设置」**，找到 **「服务模式 (Service Mode)」**，点击右侧盾牌图标按提示安装系统后台服务（仅需一次，之后日常普通启动即可免弹窗直接开启 TUN）。
+- **v2rayN**：右键程序快捷方式选择 **「以管理员身份运行」**。
+
+### 第二步：开启 DNS 模块与 Fake-IP
+
+在客户端设置中确认内置 DNS 引擎已开启（推荐 `fake-ip` 模式），因为 TUN 模式拦截到三层数据包后，高度依赖本地 DNS 引擎来还原域名信息以匹配 `DOMAIN-SUFFIX` 等域名分流规则。
+
+### 第三步：打开 TUN 模式开关并关闭系统代理
+
+在设置中开启 **「虚拟网卡模式 (TUN Mode)」**（部分客户端称为「增强模式」或「启用 Tun」），同时**关闭「系统代理 (System Proxy)」**开关。虽然两者同时开启在多数情况下也能工作，但只保留 TUN 单一入口更加干净，能避免部分软件对同一连接重复代理或产生端口占用误判。
+
+### 第四步：验证终端与开发工具连通性
+
+打开系统终端（Windows PowerShell / Terminal 或 macOS Terminal），执行简单的网络测试（如拉取 GitHub 公共仓库或查看 `curl -I https://www.google.com` 响应头）。若能秒级返回 `HTTP/2 200` 状态码，说明 TUN 接管已完全生效。
+
+---
+
+## 问题排查
+
+启用 TUN 模式后若出现局域网或特定软件异常，可对照以下常见情况处理：
+
+- **开启 TUN 后无法访问公司内网或家庭 NAS (`192.168.x.x`)**：检查客户端的路由规则或 TUN `route-exclude-address` 设置，确保所有 RFC1918 私有网段（`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`）被排除或置于直连第一优先级。
+- **WSL2 (Windows Subsystem for Linux) 内无法联网**：Windows 11 用户建议在 `.wslconfig` 中将网络模式设为 `networkingMode=mirrored`（镜像网络模式）并开启 `dnsTunneling=true`，即可完美协同宿主机的 TUN 虚拟网卡。
+- **开启 TUN 后整个电脑断网**：90% 是因为电脑上同时运行了另一个开启了 TUN/VPN 功能的软件（例如企业 VPN、游戏加速器或另一个代理客户端），造成两张虚拟网卡争夺默认路由引发环路。参见 [多客户端冲突排查](/articles/multi-client-conflict-resolution/)。
+
+---
+
+## FAQ
+
+**Q1：一直开着 TUN 模式会影响玩国内联机游戏或打视频电话的延迟吗？**
+只要分流规则配置正确，国内游戏服务器 IP 与局域网流量会迅速命中 `DIRECT` 直连规则；不过由于所有数据包仍需经过一次用户态虚拟网卡转发，极度追求零微秒级延迟的竞技游戏玩家，在打游戏时可以临时关闭 TUN 改回系统代理或直连。
+
+**Q2：开启 TUN 模式后还需要在终端里设置 `export http_proxy=...` 吗？**
+不需要。开启 TUN 后请清除终端里手动写死的旧代理环境变量，否则两者叠加可能引发连接异常。
+
+---
+
+## 延伸阅读
+
+- [远程办公与跨境开发网络稳定性指南](/articles/remote-work-network-guide/)
+- [多客户端冲突排查与隔离方案](/articles/multi-client-conflict-resolution/)
+- [Clash Verge Rev 桌面端配置教程](/articles/clash-verge-rev-guide/)
+- [DNS 解析与防泄漏技术](/articles/dns-resolution-and-leak-prevention/)

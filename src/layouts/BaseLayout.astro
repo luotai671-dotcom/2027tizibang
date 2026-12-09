@@ -1,0 +1,109 @@
+---
+import '@styles/global.css';
+import SeoHead from '@components/SeoHead.astro';
+import Header from '@components/Header.astro';
+import Sidebar from '@components/Sidebar.astro';
+import TableOfContents, { type TocHeading } from '@components/TableOfContents.astro';
+import Footer from '@components/Footer.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonical?: string;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  publishedTime?: string;
+  updatedTime?: string;
+  noindex?: boolean;
+  headings?: TocHeading[];
+  tocTitle?: string;
+  showToc?: boolean;
+}
+
+const {
+  title,
+  description,
+  canonical,
+  ogImage,
+  ogType,
+  publishedTime,
+  updatedTime,
+  noindex,
+  headings = [],
+  tocTitle = '正文目录',
+  showToc = true,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <SeoHead
+      title={title}
+      description={description}
+      canonical={canonical}
+      ogImage={ogImage}
+      ogType={ogType}
+      publishedTime={publishedTime}
+      updatedTime={updatedTime}
+      noindex={noindex}
+    />
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <Header />
+
+    <div class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 lg:py-8">
+      <div class="flex items-start gap-6 lg:gap-8">
+        <!-- 左侧目录导航 -->
+        <Sidebar />
+
+        <!-- 中央主内容区 -->
+        <main class="flex-1 min-w-0" data-pagefind-body>
+          <slot />
+        </main>
+
+        <!-- 右侧正文目录 -->
+        {showToc && <TableOfContents headings={headings} title={tocTitle} />}
+      </div>
+    </div>
+
+    <Footer />
+
+    <script is:inline>
+      (function () {
+        if (window.location.protocol !== 'file:') return;
+        const href = window.location.href;
+        const distIdx = href.indexOf('/dist/');
+        const distBase =
+          distIdx !== -1
+            ? href.slice(0, distIdx + 5)
+            : href.replace(/\/[^/]*$/, '') + '/dist';
+
+        const resolveFileUrl = (raw) => {
+          if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return raw;
+          const [p, hash] = raw.split('#');
+          const filePath = p.endsWith('/') ? p + 'index.html' : p;
+          return distBase + filePath + (hash ? '#' + hash : '');
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+          document.querySelectorAll('img[src^="/"]').forEach((img) => {
+            const src = img.getAttribute('src');
+            if (src && !src.startsWith('//')) {
+              img.setAttribute('src', distBase + src);
+            }
+          });
+        });
+
+        document.addEventListener('click', (e) => {
+          const anchor = e.target instanceof Element ? e.target.closest('a[href]') : null;
+          if (!anchor) return;
+          const rawHref = anchor.getAttribute('href');
+          if (!rawHref || !rawHref.startsWith('/') || rawHref.startsWith('//')) return;
+          e.preventDefault();
+          window.location.href = resolveFileUrl(rawHref);
+        });
+      })();
+    </script>
+  </body>
+</html>

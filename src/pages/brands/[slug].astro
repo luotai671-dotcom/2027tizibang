@@ -1,0 +1,279 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Breadcrumb from '@components/Breadcrumb.astro';
+import type { FaqItem } from '@layouts/ArticleLayout.astro';
+import servicesData from '@data/services.json';
+import brandsData from '@data/brands.json';
+import { SITE } from '@data/site';
+import type { ServiceBrand } from '@data/types';
+import {
+  ShieldCheck,
+  FileText,
+  ArrowLeft,
+  ExternalLink,
+  Megaphone,
+} from 'lucide-astro';
+
+export async function getStaticPaths() {
+  const brands = (servicesData.brands || []) as ServiceBrand[];
+  const reviews = await getCollection('brandReviews');
+  const reviewMap = new Map(reviews.map((r) => [r.data.brandSlug, r]));
+
+  return [
+    {
+      params: { slug: 'template' },
+      props: { brand: null, reviewEntry: null, isTemplate: true },
+    },
+    ...brands.map((brand) => ({
+      params: { slug: brand.slug },
+      props: {
+        brand,
+        reviewEntry: reviewMap.get(brand.slug) || null,
+        isTemplate: false,
+      },
+    })),
+  ];
+}
+
+function extractFaqItems(markdownBody?: string): FaqItem[] {
+  if (!markdownBody) return [];
+  const faqSectionMatch = markdownBody.match(/##\s*.*?FAQ.*?\r?\n([\s\S]*?)(?=\r?\n##\s|$)/i);
+  if (!faqSectionMatch) return [];
+  const section = faqSectionMatch[1];
+  const items: FaqItem[] = [];
+  const qRegex = /\*\*Q\d*[：:]\s*([^\*]+)\*\*\s*\r?\n+([^\r\n]+(?:\r?\n(?!\*\*Q)[^\r\n]+)*)/g;
+  for (const m of section.matchAll(qRegex)) {
+    const question = m[1].trim();
+    const answer = m[2]
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (question && answer) {
+      items.push({ question, answer });
+    }
+  }
+  return items;
+}
+
+interface Props {
+  brand: ServiceBrand | null;
+  reviewEntry: any;
+  isTemplate: boolean;
+}
+
+const { brand, reviewEntry, isTemplate } = Astro.props;
+const rendered = reviewEntry ? await render(reviewEntry) : null;
+const Content = rendered?.Content;
+const headings = rendered?.headings || [];
+const faqItems = extractFaqItems(reviewEntry?.body);
+
+const pageTitle = isTemplate
+  ? '品牌详情页标准模板（数据核验规范）'
+  : reviewEntry?.data.title || `${brand?.name}深度测评`;
+const pageDesc = isTemplate
+  ? '展示2027梯子榜独立品牌详情页的数据结构、核验字段与信息披露标准。'
+  : reviewEntry?.data.description || brand?.summary || '';
+
+const articleJsonLd = brand
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: pageTitle,
+      description: pageDesc,
+      datePublished: (reviewEntry?.data.publishedAt || new Date(brand.updatedAt)).toISOString(),
+      dateModified: (reviewEntry?.data.updatedAt || new Date(brand.updatedAt)).toISOString(),
+      author: { '@type': 'Organization', name: SITE.author, url: SITE.url },
+      publisher: {
+        '@type': 'Organization',
+        name: SITE.title,
+        url: SITE.url,
+        logo: {
+          '@type': 'ImageObject',
+          url: new URL('/icons/favicon.svg', SITE.url).toString(),
+        },
+      },
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': new URL(`/brands/${brand.slug}/`, SITE.url).toString(),
+      },
+    }
+  : null;
+
+const faqJsonLd =
+  faqItems.length > 0
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faqItems.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.answer,
+          },
+        })),
+      }
+    : null;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDesc}
+  ogType={brand ? 'article' : 'website'}
+  headings={headings}
+  tocTitle={brand ? `${brand.name} 测评目录` : '模板说明'}
+  showToc={Boolean(brand)}
+>
+  <div class="space-y-6">
+    {brand ? (
+      <article class="space-y-6">
+        <!-- Brand Header Card -->
+        <section class="surface-card p-6 sm:p-8 space-y-5">
+          <Breadcrumb
+            items={[
+              { label: '品牌评测', href: '/brands/' },
+              { label: `${brand.name}深度测评` },
+            ]}
+          />
+
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div class="flex items-start gap-4">
+              <div
+                class:list={[
+                  'w-14 h-14 rounded-2xl text-white font-extrabold text-lg flex flex-col items-center justify-center shrink-0 shadow-sm',
+                  brand.isFeatured
+                    ? 'bg-amber-500'
+                    : 'bg-gradient-to-br from-blue-700 to-sky-600',
+                ]}
+              >
+                <span class="text-[10px] font-semibold opacity-85 leading-none">RANK</span>
+                <span class="leading-tight">#{brand.rank}</span>
+              </div>
+
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                    {brand.englishBadge}
+                  </span>
+                  {brand.isFeatured && (
+                    <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-800">
+                      <Megaphone class="w-3 h-3" />
+                      本站主推商业合作
+                    </span>
+                  )}
+                  <span class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-sky-300 border border-blue-200/70 dark:border-blue-800">
+                    <ShieldCheck class="w-3 h-3" />
+                    编辑固定排名 #{brand.rank}
+                  </span>
+                </div>
+
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-tight">
+                  {pageTitle}
+                </h1>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {pageDesc}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+            <div class="surface-muted p-3.5">
+              <div class="text-xs text-slate-500 dark:text-slate-400">起步价格</div>
+              <div class="text-base font-bold text-blue-700 dark:text-sky-400 mt-0.5">
+                {brand.priceDisplay}
+              </div>
+            </div>
+            <div class="surface-muted p-3.5">
+              <div class="text-xs text-slate-500 dark:text-slate-400">线路类型</div>
+              <div class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                {brand.lineTypes.join(' + ')}
+              </div>
+            </div>
+            <div class="surface-muted p-3.5">
+              <div class="text-xs text-slate-500 dark:text-slate-400">协议支持</div>
+              <div class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                {brand.protocols.join(' / ')}
+              </div>
+            </div>
+            <div class="surface-muted p-3.5">
+              <div class="text-xs text-slate-500 dark:text-slate-400">优惠码</div>
+              <div class="text-sm font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 font-mono">
+                {brand.promoCode || '暂无优惠码'}
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <a
+                href={`/go.html?id=${brand.slug}`}
+                target="_blank"
+                rel="nofollow sponsored noopener noreferrer"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-blue-700 hover:bg-blue-800 text-white transition-colors"
+              >
+                <span>前往 {brand.name} 官方推广入口</span>
+                <ExternalLink class="w-4 h-4" />
+              </a>
+
+              <a
+                href="/#brands-ranking-section"
+                class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <ArrowLeft class="w-4 h-4" />
+                <span>返回 23 家榜单</span>
+              </a>
+            </div>
+
+            <span class="text-xs text-slate-400 dark:text-slate-500">
+              核验日期：{brand.updatedAt} · 邀请码：{brand.inviteCode}
+            </span>
+          </div>
+        </section>
+
+        <!-- Unique Per-Brand MDX Review Body -->
+        <section class="surface-card p-6 sm:p-8 prose-portal">
+          {Content ? <Content /> : <p>{brand.reviewSummary}</p>}
+        </section>
+      </article>
+    ) : (
+      <section class="surface-card p-6 sm:p-8 space-y-5">
+        <Breadcrumb
+          items={[
+            { label: '品牌评测', href: '/brands/' },
+            { label: '品牌详情页模板' },
+          ]}
+        />
+        <div class="flex items-center gap-2">
+          <FileText class="w-5 h-5 text-blue-700 dark:text-sky-400" />
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+            {pageTitle}
+          </h1>
+        </div>
+        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          本站全部 23 家品牌独立详情页均基于 <code>src/data/services.json</code> 标准化字段渲染，完整保留以下 10 项核心规范字段：
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          {Object.entries(brandsData.fieldsSpec).map(([key, label]) => (
+            <div class="surface-muted p-4 space-y-1">
+              <div class="font-mono text-xs font-bold text-blue-700 dark:text-sky-400">{key}</div>
+              <div class="text-slate-700 dark:text-slate-200">{label}</div>
+            </div>
+          ))}
+        </div>
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-4 text-sm">
+          <a href="/brands/" class="inline-flex items-center gap-1.5 font-semibold text-blue-700 dark:text-sky-400 hover:underline">
+            <ArrowLeft class="w-4 h-4" />
+            <span>返回品牌评测资料库</span>
+          </a>
+        </div>
+      </section>
+    )}
+  </div>
+
+  {articleJsonLd && <script type="application/ld+json" set:html={JSON.stringify(articleJsonLd)} />}
+  {faqJsonLd && <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />}
+</BaseLayout>

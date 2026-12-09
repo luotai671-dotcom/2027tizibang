@@ -1,0 +1,84 @@
+---
+title: 'v2rayN Windows 客户端教程：多内核调度、路由规则与 TUN 接管设置'
+description: '全面介绍 Windows 平台老牌开源客户端 v2rayN 的安装准备、Xray/sing-box 内核切换、订阅分组与系统代理配置。'
+category: 'clients'
+categoryLabel: '客户端教程'
+primaryKeyword: 'v2rayN教程'
+searchIntent: '掌握 Windows 平台 v2rayN 客户端的安装、多内核切换与稳定分流配置'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['v2rayN', 'Windows客户端', 'Xray', 'sing-box']
+featured: false
+readingTime: '约 6 分钟'
+diagram: '/images/diagrams/tun-vs-system-proxy.svg'
+---
+
+## 核心结论
+
+v2rayN 是 Windows 平台上历史悠久且极其稳健的开源图形化代理前端，最大特点在于**支持同时调度 Xray-core、sing-box 与 Mihomo 等多个底层核心**。对于习惯传统表格节点视图、需要同时兼容 VLESS + Reality、Hysteria2 以及复杂自定义路由的用户而言，下载官方自带内核的 `zz_v2rayN-With-Core` 整合包、正确配置「绕过大陆 (Bypass Mainland)」预设路由并按需启用 TUN 模式，即可获得极高的稳定性。
+
+---
+
+## 原理说明
+
+v2rayN 本身同样是一个界面调度器（基于 .NET 运行时），它把用户的节点参数、本地监听端口（默认混合端口 `10808`）以及路由规则动态生成标准 JSON 配置文件，再交由后台的 `xray.exe` 或 `sing-box.exe` 执行实际网络转发。由于具备多内核切换能力，当某类协议在特定内核上兼容性更佳时，v2rayN 可以灵活为不同协议指定最合适的核心去运行。
+
+---
+
+## 实际操作步骤
+
+在 Windows 10 / Windows 11 系统中按以下五步完成配置：
+
+### 第一步：下载包含完整内核的官方发行版
+
+前往 GitHub `2dust/v2rayN` 官方 `Releases` 页面，下载文件名带有 `v2rayN-windows-64-desktop.zip` 或 `With-Core` 字样的压缩包（包含常用核心，免去新手单独下载内核的麻烦）。将压缩包解压到纯英文路径文件夹（例如 `D:\Tools\v2rayN`），不要直接在压缩包内双击运行，也不要放在需要管理员权限写入的 `C:\Program Files` 目录下。
+
+### 第二步：添加订阅分组并更新节点
+
+1. 双击运行 `v2rayN.exe`，点击顶部菜单栏 **「订阅分组」 → 「订阅分组设置」**。
+2. 点击 **「添加」**，填入备注名称，并在「可选地址 (Url)」粘贴服务商提供的通用 V2Ray / Xray / sing-box 订阅链接。
+3. 点击确定返回主界面，点击顶部 **「订阅分组」 → 「更新全部订阅(不通过代理)」**，即可拉取所有可用节点。
+
+### 第三步：执行真连接延迟测速
+
+选中全部节点（`Ctrl+A`），右键选择 **「测试服务器真连接延迟」**（或快捷键 `Ctrl+R`）。真连接测速比单纯的 TCPing 更能反映真实可用性，等待几秒后双击或按 `Enter` 键选中一个低延迟的 `1x` 节点作为当前活动服务器。
+
+### 第四步：选择路由模式与系统代理状态
+
+在 v2rayN 主界面底部状态栏中，重点确认两个核心选项：
+- **系统代理**：选择 **「自动配置系统代理」**（绿色图标），浏览器即可开始分流上网。退出软件时选择「清除系统代理」以免影响后续直连。
+- **路由规则**：选择 **「绕过大陆 (V2Ray/sing-box 预设)」**，确保国内站点直连、境外站点走代理。若发现底栏设为「全局」，应立即改回绕过大陆。
+
+### 第五步：按需启用 TUN 模式接管命令行
+
+如果需要在 Windows Terminal、PowerShell、Git 或游戏客户端中全局分流，需先右键桌面图标「以管理员身份运行」v2rayN，然后开启主界面底部的 **「启用 Tun」** 开关，此时建议将系统代理改为「清除系统代理」避免双层代理冲突。
+
+---
+
+## 问题排查
+
+使用 v2rayN 时最常遇到的几个系统级报错与解决办法：
+
+- **双击 `v2rayN.exe` 毫无反应或提示缺少 .NET 运行时**：下载新版 v2rayN 可能需要系统已安装 `.NET 8.0 Desktop Runtime`，或者直接下载官方提供的 `self-contained` 自包含运行库版本即可开箱即用。详见 [客户端无法启动排查](/articles/client-startup-failure/)。
+- **更新订阅后发现部分 Hysteria2 节点无法选中或报错**：确认在「设置 → Core 类型设置」中已为 Hysteria2 协议指定了 `sing-box` 内核，且内核文件存在于 `bin` 子目录中。
+- **关闭 v2rayN 后网页全部打不开**：通常是因为非正常关机或强杀进程导致 Windows 注册表残留了 `127.0.0.1:10808` 代理设置。参考 [系统代理冲突排查](/articles/system-proxy-conflict-fix/) 手动关闭系统代理即可恢复。
+
+---
+
+## FAQ
+
+**Q1：v2rayN 的「自动配置系统代理」和 Clash Verge Rev 的「Rule 模式」有什么区别？**
+两者的分流目标一致（国内直连、境外代理），区别在于界面交互：Clash Verge Rev 基于策略组和 YAML 规则集，适合多场景自动切换；v2rayN 基于单节点列表与独立路由规则表，结构直观、对 Xray 原生协议支持度极高。
+
+**Q2：电脑上有 Clash Verge Rev 时能同时开 v2rayN 吗？**
+绝对不要同时开启两者的系统代理或 TUN 模式！请确保同一时间只运行一个主代理客户端，避免端口与路由冲突，参见 [多客户端冲突排查](/articles/multi-client-conflict-resolution/)。
+
+---
+
+## 延伸阅读
+
+- [TUN 模式网络原理与桌面端接管](/articles/tun-mode-networking-guide/)
+- [VLESS 协议技术架构解析](/articles/vless-protocol-architecture/)
+- [客户端无法启动排查指南](/articles/client-startup-failure/)
+- [多客户端冲突排查与隔离方案](/articles/multi-client-conflict-resolution/)

@@ -1,0 +1,139 @@
+---
+title: 'DNS 泄漏检测实战：验证工具、结果判读与本地运营商泄漏修复'
+description: '手把手教学如何在代理开启状态下进行 DNS 泄漏检测，准确判读检测结果中的 ISP 服务器归属地，并给出桌面端与浏览器端的彻底修复方法。'
+category: 'network-tech'
+categoryLabel: '线路技术'
+primaryKeyword: 'DNS泄漏检测'
+searchIntent: '学会如何检测代理环境是否存在DNS泄漏并准确判读检测结果与修复'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['DNS泄漏检测', 'Fake-IP', 'DoH', '隐私安全']
+featured: false
+readingTime: '约 7 分钟'
+diagram: '/images/diagrams/dns-leak-prevention.svg'
+---
+
+## 核心结论
+
+开启代理软件后「能打开境外网站」并不代表你的域名解析没有发生泄漏。**DNS 泄漏检测的核心判断标准只有一条：在检测工具发起的随机子域名解析请求中，最终列出的递归 DNS 服务器地区与运营商（ISP）必须属于你所连的境外落地节点（或 Cloudflare/Google 等远程公共解析节点），绝不能出现你本地宽带所在的中国大陆省份运营商 DNS 地址**。只要出现本地运营商 DNS，就意味着你的境外访问记录正在本地明文曝光，且随时面临 DNS 污染与地区风控拦截风险。
+
+---
+
+## 原理说明
+
+为什么明明浏览器走了代理节点，DNS 查询却依然会从本地宽带悄悄发出去？在技术上主要由三个漏洞造成：
+
+### 1. 浏览器或系统绕过代理发起前置解析
+
+在老旧系统代理模式下，如果本地客户端没有把域名直接交给远程节点去解析（即本地先调系统 DNS 把域名解成 IP 再发给代理），操作系统就会直接通过本地网卡的 UDP 53 端口向本地宽带运营商（电信/联通/移动）默认 DNS 发起明文查询。
+
+### 2. 浏览器自带「安全 DNS (DoH)」抢跑
+
+Chrome、Edge 等现代浏览器内置了「使用安全 DNS」选项。如果用户在浏览器里开启了这一功能并指向了国内或自定义公共 DoH，浏览器发起的部分解析请求会直接通过自身网络栈绕过代理客户端的 `Fake-IP` 引擎，在检测页上表现为「虽然走了代理，但解析节点却是本地或国内公共 DNS」。
+
+### 3. 双栈 IPv6 或 TUN 未劫持 `any:53`
+
+在开启 TUN 虚拟网卡模式时，如果配置中没有写明 `dns-hijack: ["any:53"]`，或者本地物理网卡分配了高优先级 IPv6 DNS 服务器，部分应用发起的 UDP 53 查询就会直接走物理网卡溜出本地网络。
+
+---
+
+## 实际操作步骤
+
+按照以下四步即可完成一次严谨的 DNS 泄漏检测与闭环修复：
+
+### 第一步：选择主流公开 DNS 泄漏检测工具
+
+开启你的主力代理客户端并连接到任意境外节点（例如新加坡或美国节点），打开浏览器访问以下常见检测页面之一：
+- `https://ipleak.net/`
+- `https://www.dnsleaktest.com/`（点击 **Extended Test** 扩展测试按钮，它会发起多轮随机子域名查询，比 Standard Test 更准确）。
+
+### 第二步：准确判读检测结果列表
+
+等待约 10 秒后查看页面输出的 `DNS Addresses` 列表：
+- **安全无泄漏状态**：列表中仅显示 1–3 个位于境外（或与你当前所选落地节点同国家/地区）的 DNS 服务器（如 `Cloudflare`、`Google LLC` 或落地机房所属托管商）。
+- **存在 DNS 泄漏状态**：列表中出现了中国大陆省份名称及 `China Telecom` / `China Unicom` / `China Mobile` 字样，或者出现了国内公共 DNS（如 `Alibaba` / `Tencent DNSPod`）——说明本应走远程解析的境外测试域名被本地直连解析了！
+
+### 第三步：修复浏览器与客户端的泄漏配置
+
+若检测到本地泄漏，依次执行以下三项修正：
+1. **关闭浏览器独立安全 DNS**：进入 Chrome `chrome://settings/security`（或 Edge `edge://settings/privacy`），关闭「使用安全 DNS」，统一交给代理内核管理。
+2. **启用客户端 `Fake-IP` 与远程解析**：在 Clash Verge Rev / Mihomo 配置中确保 `dns.enable: true`、`enhanced-mode: fake-ip`，并在 `nameserver` / `fallback` 中配置境外域名走远程或代理 DoH 解析。
+3. **开启 TUN 模式的 `dns-hijack`**：若使用 TUN 模式，确保配置包含 `dns-hijack: ["any:53"]` 与 `ipv6: false`。
+
+### 第四步：清理缓存后复测确认
+
+执行 `ipconfig /flushdns`（Windows）清理系统缓存，重启浏览器无痕窗口再次运行 `Extended Test`，确认本地运营商 DNS 已完全从列表中消失。
+
+---
+
+## 参数或配置示例
+
+以下为防止境外域名泄漏至国内 DNS 的 Mihomo 核心 `dns` 分流参考配置：
+
+```yaml
+dns:
+  enable: true
+  listen: 0.0.0.0:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  default-nameserver:
+    - 223.5.5.5
+  nameserver:
+    - https://dns.alidns.com/dns-query
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query
+  respect-rules: true
+  fallback:
+    - https://1.1.1.1/dns-query
+    - https://8.8.8.8/dns-query
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+```
+
+---
+
+## 常见错误及解决方法
+
+- **检测结果里同时出现了境外 DNS 和国内阿里/腾讯 DNS**：这是因为客户端配置了并发向 `nameserver`（国内）和 `fallback`（国外）同时发包测速抢答，或者测试域名未命中 `Proxy` 规则导致并发查询了国内上游。设置 `respect-rules: true` 并确保境外测试域名命中代理规则即可消除国内 DNS 抢答。
+- **在公司内网电脑上怎么改都检测到公司内网 DNS**：部分企业电脑通过组策略强制锁定了代理豁免或内网透明网关，非个人客户端可绕过，此时应注意遵守企业网络规范。
+
+---
+
+## 注意事项
+
+1. 在进行 DNS 泄漏检测前，请务必关闭电脑上可能同时运行的其他 VPN 或第三方安全软件的「DNS 防护/加密」插件，避免双层拦截干扰。
+2. 切勿为了通过检测就把所有国内网站也强行交给海外 DNS 解析，那样会导致国内网站 CDN 调度变慢；正确的目标始终是「国内域名走国内加密 DNS，境外测试与访问域名走远程代理 DNS」。
+
+---
+
+## FAQ
+
+**Q1：如果检测页面显示的是 Cloudflare (`1.1.1.1`)，算泄漏吗？**
+只要该 `1.1.1.1` 解析节点是通过你的海外代理节点发出去的（检测页面显示的地区为海外节点所在国家/地区，如美国、新加坡、日本），就不算本地泄漏，属于安全的远程加密解析状态。
+
+**Q2：手机端 Shadowrocket 或 v2rayNG 需要做 DNS 泄漏检测吗？**
+建议在初次配置完成后用手机浏览器打开 `ipleak.net` 测一次。Shadowrocket 默认将境外域名交给远程代理端解析，通常极少发生本地泄漏；安卓端 v2rayNG 建议关闭「本地 DNS」或使用默认远程路由解析。
+
+**Q3：为什么有时候 `dnsleaktest.com` 打不开或一直转圈？**
+该检测网站本身位于境外，需确保测试域名没有被本地错误规则设为直连，且当前所连节点具备正常 HTTP 连通性。
+
+**Q4：DNS 防泄漏和 WebRTC 防泄漏是一回事吗？**
+不是。DNS 泄漏暴露的是「你查询了什么域名以及你的本地运营商 DNS 地址」，而 WebRTC 泄漏是浏览器音视频通信接口绕过代理直接暴露「你的真实公网或局域网 IP 地址」，两者需要分别防护。
+
+---
+
+## 相关内链
+
+- [DNS 解析与防泄漏技术（Fake-IP 与 DoH）](/articles/dns-resolution-and-leak-prevention/)
+- [DNS 异常排查指南](/articles/dns-abnormal-troubleshooting/)
+- [WebRTC 泄漏原理解析与防护](/articles/webrtc-leak-prevention/)
+- [代理环境下的 IPv6 兼容性指南](/articles/ipv6-compatibility-and-leak-fix/)
+
+## 延伸阅读
+
+- [Clash TUN 模式无法连接排查](/articles/clash-tun-connection-failure/)
+- [账号注册与订阅安全实践指南](/articles/privacy-and-account-security/)
+- [流媒体与 AI 服务网络连通性评估指南](/articles/streaming-and-ai-unlock-guide/)

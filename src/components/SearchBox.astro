@@ -1,0 +1,55 @@
+---
+import { Search } from 'lucide-astro';
+
+interface Props {
+  id?: string;
+}
+
+const { id = 'site-search' } = Astro.props;
+---
+
+<section id={id} class="surface-card p-5">
+  <div class="flex items-center gap-2 mb-3">
+    <Search class="w-4 h-4 text-blue-700 dark:text-sky-400" />
+    <h2 class="text-sm font-bold text-slate-900 dark:text-white">站内技术检索 (Pagefind)</h2>
+  </div>
+
+  <div id="pagefind-search-container">
+    <div class="text-xs text-slate-500 dark:text-slate-400 py-2">
+      正在加载静态搜索索引...（需执行构建后启用完整全文检索）
+    </div>
+  </div>
+</section>
+
+<link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+<script is:inline>
+  window.addEventListener('DOMContentLoaded', () => {
+    const container = document.getElementById('pagefind-search-container');
+    if (!container) return;
+
+    const script = document.createElement('script');
+    script.src = '/pagefind/pagefind-ui.js';
+    script.onload = () => {
+      if (window.PagefindUI) {
+        container.innerHTML = '';
+        new window.PagefindUI({
+          element: '#pagefind-search-container',
+          showSubResults: true,
+          showImages: false,
+          translations: {
+            placeholder: '搜索梯子评测、协议技术、客户端教程...',
+            zero_results: '未找到与 "[SEARCH_TERM]" 相关的内容',
+            many_results: '找到 [COUNT] 条相关结果',
+            one_result: '找到 1 条相关结果',
+            clear_search: '清空',
+          },
+        });
+      }
+    };
+    script.onerror = () => {
+      container.innerHTML =
+        '<p class="text-xs text-slate-500 dark:text-slate-400">当前为开发预览模式或尚未生成索引，运行 <code>npm run build</code> 后即可启用 Pagefind 静态全文搜索。</p>';
+    };
+    document.head.appendChild(script);
+  });
+</script>

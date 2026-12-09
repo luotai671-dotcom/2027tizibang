@@ -1,0 +1,125 @@
+---
+import { Menu, Moon, Sun, Search } from 'lucide-astro';
+import BrandLogo from '@components/BrandLogo.astro';
+import navigation from '@data/navigation.json';
+import { SITE } from '@data/site';
+
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = Astro.url.pathname } = Astro.props;
+
+function isActive(href: string, matchPrefix?: string): boolean {
+  if (href === '/') return currentPath === '/';
+  return matchPrefix ? currentPath.startsWith(matchPrefix) : currentPath.startsWith(href);
+}
+---
+
+<header class="sticky top-0 z-40 w-full border-b border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-[#0c1729]/90 backdrop-blur-md">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <!-- Left: Mobile Sidebar Toggle + Brand -->
+    <div class="flex items-center gap-3 shrink-0">
+      <button
+        id="mobile-sidebar-toggle"
+        type="button"
+        aria-label="打开左侧分类导航"
+        aria-expanded="false"
+        class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+      >
+        <Menu class="w-5 h-5" />
+      </button>
+
+      <a href="/" class="flex items-center gap-2.5 group min-w-0">
+        <BrandLogo size="md" />
+        <div class="flex flex-col leading-tight min-w-0">
+          <span class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+            {SITE.title}
+          </span>
+          <div class="hidden sm:flex items-center text-[11px] leading-none mt-0.5">
+            <span class="font-medium text-blue-700 dark:text-sky-400 whitespace-nowrap">
+              {SITE.englishTitle}
+            </span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <!-- Center: Desktop Main Navigation -->
+    <nav aria-label="主导航" class="hidden xl:flex items-center gap-1 overflow-x-auto">
+      {navigation.mainNav.map((item) => {
+        const active = isActive(item.href, item.matchPrefix);
+        return (
+          <a
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            class:list={[
+              'px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
+              active
+                ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-sky-300 font-semibold'
+                : 'text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-sky-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/70',
+            ]}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+    </nav>
+
+    <!-- Right: Search + Theme Toggle -->
+    <div class="flex items-center gap-2 shrink-0">
+      <a
+        href="/#site-search"
+        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs sm:text-sm text-slate-500 dark:text-slate-300 hover:border-blue-400 dark:hover:border-sky-500 transition-colors"
+      >
+        <Search class="w-4 h-4 text-blue-600 dark:text-sky-400" />
+        <span class="hidden sm:inline">站内搜索</span>
+      </a>
+
+      <button
+        id="theme-toggle-btn"
+        type="button"
+        aria-label="切换亮色或暗色主题"
+        class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+      >
+        <Sun class="w-4 h-4 hidden dark:block text-amber-400" />
+        <Moon class="w-4 h-4 block dark:hidden text-blue-700" />
+      </button>
+    </div>
+  </div>
+
+  <!-- Compact horizontal nav for md/lg screens (between mobile and xl) -->
+  <div class="hidden md:flex xl:hidden border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#091322]">
+    <nav aria-label="快捷主导航" class="max-w-[1440px] mx-auto px-4 sm:px-6 py-1.5 flex items-center gap-1 overflow-x-auto">
+      {navigation.mainNav.map((item) => {
+        const active = isActive(item.href, item.matchPrefix);
+        return (
+          <a
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            class:list={[
+              'px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors',
+              active
+                ? 'bg-blue-600 text-white'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800',
+            ]}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+    </nav>
+  </div>
+</header>
+
+<script is:inline>
+  document.addEventListener('DOMContentLoaded', () => {
+    const themeBtn = document.getElementById('theme-toggle-btn');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('tizibang-theme', isDark ? 'dark' : 'light');
+      });
+    }
+  });
+</script>

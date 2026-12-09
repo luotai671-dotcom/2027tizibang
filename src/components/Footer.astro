@@ -1,0 +1,60 @@
+---
+import BrandLogo from '@components/BrandLogo.astro';
+import navigation from '@data/navigation.json';
+import { SITE } from '@data/site';
+
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="mt-16 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c1729]">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-12">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8">
+      <!-- Brand Column -->
+      <div class="md:col-span-2 lg:col-span-1 space-y-3">
+        <a href="/" class="inline-flex items-center gap-2.5 group">
+          <BrandLogo size="sm" />
+          <div class="flex flex-col leading-tight">
+            <span class="font-bold text-slate-900 dark:text-white">{SITE.title}</span>
+            <span class="text-[11px] text-blue-700 dark:text-sky-400">{SITE.englishTitle}</span>
+          </div>
+        </a>
+        <p class="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          {SITE.tagline}
+        </p>
+        <p class="text-[11px] text-slate-400 dark:text-slate-500">
+          独立原创站点 · 数据可溯源 · 拒绝虚构评测
+        </p>
+      </div>
+
+      <!-- Navigation Columns -->
+      {navigation.footerColumns.map((col) => (
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-slate-100 mb-3">
+            {col.title}
+          </h3>
+          <ul class="space-y-2">
+            {col.links.map((link) => (
+              <li>
+                <a
+                  href={link.href}
+                  class="text-sm text-slate-600 dark:text-slate-400 hover:text-blue-700 dark:hover:text-sky-400 transition-colors"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+
+    <div class="mt-10 pt-6 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+      <p>
+        &copy; {currentYear} {SITE.title} ({SITE.englishTitle}). 基于 Astro + TypeScript + Tailwind CSS 构建。
+      </p>
+      <p>
+        域名：<a href={SITE.url} class="text-blue-700 dark:text-sky-400 hover:underline">{SITE.url}</a>
+      </p>
+    </div>
+  </div>
+</footer>

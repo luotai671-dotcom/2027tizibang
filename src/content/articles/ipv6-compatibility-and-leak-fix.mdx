@@ -1,0 +1,131 @@
+---
+title: '代理环境下的 IPv6 兼容性指南：双栈超时、泄漏防护与客户端设置'
+description: '深入解析国内宽带 IPv6 双栈环境下开启代理后出现节点超时、地区风控暴露与特定网页打不开的原因，提供 Clash 与 v2rayNG 的 IPv6 兼容配置方案。'
+category: 'troubleshooting'
+categoryLabel: '故障排查'
+primaryKeyword: '代理IPv6兼容性'
+searchIntent: '解决开启代理后因双栈IPv6导致的节点超时、地区风控暴露与客户端兼容问题'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['IPv6', '双栈网络', '防泄漏', '超时修复']
+featured: false
+readingTime: '约 7 分钟'
+diagram: '/images/diagrams/dns-leak-prevention.svg'
+---
+
+## 核心结论
+
+当前国内家庭宽带与手机 5G 移动网络已普遍默认分配原生 IPv6 地址（构成 IPv4/IPv6 双栈网络）。在代理环境下，如果本地设备具备公网 IPv6 而所连代理节点或客户端 TUN 路由未完善处理 IPv6 出站，极易引发两类典型故障：**第一，系统优先尝试 IPv6 连接境外节点或目标网站导致长时间等待超时（Happy Eyeballs 延迟）；第二，IPv6 流量绕过仅接管 IPv4 的代理隧道直连出站，从而向流媒体或 AI 平台暴露真实国内 IPv6 归属地**。对于绝大多数普通用户，在代理客户端与 DNS 引擎中**显式关闭 IPv6 或配置正确的 IPv6 分流接管**是最稳妥的兼容解法。
+
+---
+
+## 原理说明
+
+为什么很多在纯 IPv4 环境下运行良好的节点，换到支持 IPv6 的新宽带或手机 5G 网络后突然变得极慢或报错？这源于操作系统「IPv6 优先」与代理内核处理机制之间的错位：
+
+### 1. AAAA 记录解析与单栈节点冲突
+
+当客户端配置了完整 DNS 解析时，如果 DNS 返回了目标域名的 `AAAA`（IPv6）记录，而你选用的远程代理节点所在的落地机房本身只配备了 IPv4 出口（或中转机房未开启 IPv6 转发），落地节点在尝试连接目标 IPv6 地址时就会直接失败或等待数十秒超时后才回退到 IPv4。
+
+### 2. IPv6 绕过代理导致的真实地区泄漏
+
+部分老旧系统代理配置或仅接管 IPv4 网段的简化版 TUN 配置，只把 `0.0.0.0/0` 的 IPv4 流量送入代理，却放任 `::/0` 的 IPv6 流量直接从本地物理网卡溜走。当访问支持双栈的大型平台时，网站同时收到你代理出口的 IPv4 请求与本地宽带的 IPv6 请求，风控系统瞬间就能判定你实际位于未受支持的地区或存在异常代理行为。
+
+---
+
+## 实际操作步骤
+
+在桌面端与移动端按以下四步排查并优化 IPv6 兼容性：
+
+### 第一步：在 Clash Verge Rev / Mihomo 配置中关闭或隔离 IPv6
+
+如果您确定不需要通过代理访问纯 IPv6 网站，最干净的做法是在 Clash 配置（或全局扩展配置 Merge）中关闭客户端全局与 DNS 的 IPv6 解析：
+1. 将顶层 `ipv6` 设为 `false`（让内核不响应或屏蔽不必要的高风险 IPv6 路由）。
+2. 将 `dns.ipv6` 设为 `false`，禁止内核向外部查询或返回 `AAAA` 记录，强制所有域名统一走稳定的 IPv4 解析与转发。
+
+### 第二步：在 Android 端 v2rayNG 中关闭 IPv6 路由
+
+打开安卓手机上的 [v2rayNG](/articles/v2rayng-android-guide/)，进入左侧菜单 **「设置」**：
+- 找到 **「启用 IPv6 路由 (Enable IPv6)」**，将其**取消勾选**（在移动 5G 纯双栈环境下尤为关键）。
+- 同时确认开启「绕过局域网及大陆地址」，重新连接节点后测试网页打开速度。
+
+### 第三步：在 Windows / macOS 确认是否需要调整系统级优先度
+
+一般情况下只需在代理客户端内关闭 `ipv6: false` 即可，无需彻底禁用电脑物理网卡的 IPv6 协议栈（保留物理网卡 IPv6 仍可让国内校园网或支持 IPv6 的国内资源直连受益）；仅当个别客户端无论如何设置仍发生双栈卡顿时，再考虑在系统网卡属性中临时取消勾选 `Internet 协议版本 6 (TCP/IPv6)` 进行对比验证。
+
+### 第四步：使用双栈 IP 检测页验证无 IPv6 泄漏
+
+开启代理后，在浏览器访问公开的 IP 检测工具（如 `ipleak.net` 或 `test-ipv6.com`），确认页面仅显示你的代理节点 IPv4 出口地址，且「IPv6 Address」一栏显示未检测到或与节点所在地区一致，绝不能出现本地宽带运营商的 IPv6 地址。
+
+---
+
+## 参数或配置示例
+
+以下为 Mihomo（Clash Meta）与 sing-box 针对禁用/防泄漏 IPv6 的核心配置片段：
+
+```yaml
+# Mihomo / Clash Verge Rev 防 IPv6 泄漏与超时参考
+ipv6: false
+
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  nameserver:
+    - https://dns.alidns.com/dns-query
+```
+
+```json
+// sing-box DNS 策略仅请求 IPv4 (ipv4_only) 示例
+{
+  "dns": {
+    "strategy": "ipv4_only"
+  }
+}
+```
+
+---
+
+## 常见错误及解决方法
+
+- **使用手机 5G 流量连接节点时，所有网页加载都要先卡顿 5–10 秒才出来**：典型原因是手机 5G 默认分配高优先级 IPv6，客户端尝试走 IPv6 失败后超时回退 IPv4。在 v2rayNG 或 Shadowrocket 设置中关闭 IPv6 支持后通常立即恢复秒开。
+- **访问流媒体或 AI 服务提示「所在地区不支持」，但节点明明是美国或新加坡**：检查检测页面是否暴露了本地运营商的 IPv6 地址，关闭客户端 IPv6 或开启 TUN 全接管即可修复。
+
+---
+
+## 注意事项
+
+1. 高校校园网（尤其是教育网 CERNET 环境）部分校内资源依赖纯 IPv6 访问，校园网用户在客户端关闭 `dns.ipv6` 前，应确保校园网内网域名已在 `rules` 顶部设为 `DIRECT` 直连。
+2. 只有在确认服务商落地机房明确提供原生双栈 IPv6 出口、且客户端 TUN 已配置接管 `::/0` 路由时，才建议开启 `ipv6: true`。
+
+---
+
+## FAQ
+
+**Q1：关闭代理客户端里的 `ipv6: false`，会影响我平时看国内网站或用校园网 IPv6 吗？**
+不会影响物理网卡本身的功能；若使用系统代理模式，国内直连域名走本地网络仍可正常使用，若开启 TUN 模式并关闭 IPv6，国内常规 IPv4 访问同样不受影响。
+
+**Q2：Shadowrocket（小火箭）在哪里关闭 IPv6？**
+打开 Shadowrocket 底部「设置」或编辑当前使用的「配置 (.conf)」文件，将 `[General]` 下的 `ipv6 = true` 修改为 `ipv6 = false` 并保存即可。
+
+**Q3：为什么有的测速网站显示我「没有 IPv6 连接」，这是不是故障？**
+在代理开启状态下隐藏或禁用 IPv6 往往是刻意为之的防泄漏策略，只要您的 IPv4 代理访问流畅且无真实 IP 暴露，没有 IPv6 出口反而是更安全稳妥的状态。
+
+**Q4：v2rayN Windows 端遇到 IPv6 异常在哪里设置？**
+打开 v2rayN「设置 → 参数设置 → v2rayN 设置 / 内核设置」，确认关闭不必要的 IPv6 优先解析，或在 sing-box/Xray 自定义路由配置中将 DNS 策略设为 `UseIPv4` / `ipv4_only`。
+
+---
+
+## 相关内链
+
+- [v2rayNG Android 客户端教程](/articles/v2rayng-android-guide/)
+- [节点超时排查与网络诊断](/articles/node-timeout-troubleshooting/)
+- [流媒体与 AI 服务网络连通性评估指南](/articles/streaming-and-ai-unlock-guide/)
+- [DNS 泄漏检测实战](/articles/dns-leak-testing-guide/)
+
+## 延伸阅读
+
+- [Clash TUN 模式无法连接排查](/articles/clash-tun-connection-failure/)
+- [DNS 解析与防泄漏技术](/articles/dns-resolution-and-leak-prevention/)
+- [WebRTC 泄漏原理解析与防护](/articles/webrtc-leak-prevention/)

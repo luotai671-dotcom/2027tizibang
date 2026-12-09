@@ -1,0 +1,122 @@
+---
+title: 'Shadowrocket 订阅管理指南：自动更新、节点筛选与 SSL 报错处理'
+description: '深入讲解 iOS 与 iPadOS 端 Shadowrocket（小火箭）的订阅添加、打开时自动更新、本地规则过滤与常见 SSL/拉取失败故障解决。'
+category: 'clients'
+categoryLabel: '客户端教程'
+primaryKeyword: 'Shadowrocket订阅管理'
+searchIntent: '掌握iOS小火箭订阅添加、后台自动更新、正则筛选节点与拉取报错修复'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['Shadowrocket', '订阅管理', 'iOS教程', '小火箭']
+featured: false
+readingTime: '约 6 分钟'
+diagram: '/images/diagrams/client-setup-flow.svg'
+---
+
+## 核心结论
+
+在 iPhone 与 iPad 上长期稳定使用 Shadowrocket（小火箭），除了初次导入节点外，核心日常维护在于**开启「打开时更新」确保节点 IP 实时同步、合理利用订阅过滤（Filter）屏蔽高倍率或无用信息节点、以及在遭遇订阅拉取失败时快速切换「通过代理更新」或更换备用订阅域名**。良好的订阅管理习惯能避免 80% 以上因节点 IP 变动导致的突然断联。
+
+---
+
+## 原理说明
+
+Shadowrocket 的订阅机制本质上是定期向服务商面板 URL 发起一次标准 HTTPS 请求，读取返回的 Base64 编码节点列表或 SIP008/YAML 配置，并在本地覆盖更新对应分组下的节点条目。值得注意的是，Shadowrocket 支持多份订阅共存——每条订阅在首页都会独立折叠为一个分组卡片。由于 iOS 系统对后台静默网络请求的调度较为保守（由系统决定后台刷新时机），因此仅仅开启「后台自动更新」往往不够及时，配合「打开时更新」才能保证每次主动点开 App 时自动校准节点状态。
+
+---
+
+## 实际操作步骤
+
+按照以下五步完成 Shadowrocket 的标准化订阅管理配置：
+
+### 第一步：规范添加订阅链接
+
+1. 打开 Shadowrocket 首页，点击右上角 **「+」** 号。
+2. 「类型」保持或选择为 **「Subscribe」**。
+3. 在「URL」栏粘贴服务商提供的通用或 Shadowrocket 专用订阅地址，「备注」填写清晰的品牌简称，点击右上角「完成」保存。
+
+### 第二步：启用自动更新与打开时更新
+
+进入底部导航栏 **「设置 (Settings)」 → 「订阅 (Subscriptions)」**：
+1. 打开 **「打开时更新 (Update on Open)」** 开关。
+2. 打开 **「自动后台更新 (Auto Background Update)」** 开关。
+3. 若当前本地网络直连订阅域名困难，而手机上至少有一个旧节点可用，可临时开启 **「通过代理更新 (Update via Proxy)」** 后返回首页左滑或点击刷新。
+
+### 第三步：查看订阅流量与到期信息
+
+规范的服务商订阅会在响应头中附带 `Subscription-Userinfo` 字段。在 Shadowrocket 首页的订阅分组栏下方，可以直接看到当前套餐的**剩余流量与到期日期**，方便及时续费。
+
+### 第四步：使用过滤功能剔除干扰条目
+
+部分服务商会在订阅节点列表顶部放入「剩余流量提示」「官网最新域名」等伪节点（延迟通常显示 Timeout）。左滑该订阅分组选择「编辑」，在过滤规则中或手动调整排序，将日常主力 `1x` 节点置顶或利用自动测速分组隔离，防止自动连接误选中无效信息条目。
+
+### 第五步：配置多订阅备份与切换
+
+如果同时持有主力月付套餐与按量备用包，可在首页保留两组折叠订阅。需要切换时，直接点击另一组下的可用节点并确保顶部总开关开启即可平滑切换。
+
+---
+
+## 参数或配置示例
+
+以下为 Shadowrocket 本地配置（`Config`）中针对订阅与延迟测试的常用推荐参数参考：
+
+```ini
+[General]
+bypass-system = true
+skip-proxy = 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, localhost, *.local
+ipv6 = false
+dns-server = 223.5.5.5, 119.29.29.29
+fallback-dns-server = https://dns.alidns.com/dns-query
+
+[Rule]
+GEOIP,CN,DIRECT
+FINAL,PROXY
+```
+
+---
+
+## 常见错误及解决方法
+
+- **更新订阅提示 `NSURLErrorDomain` 或 `SSLHandshakeFailed`**：通常是当前网络屏蔽了默认订阅域名，或手机系统时间不准确。先检查「设置 → 通用 → 日期与时间」是否开启自动设置，再尝试切换 5G 移动网络或开启「通过代理更新」。
+- **拉取后节点全部消失或提示格式无效**：检查是否把纯 Clash YAML 专用链接粘入了仅认通用节点的模式，或者套餐已到期/欠费导致服务器返回空列表。
+- **更新订阅后延迟全显示超时**：点击首页「连通性测试」重新测速，或在「设置 → 延迟测试方法」中在 `TCP` 与 `CONNECT` 之间切换验证。
+
+---
+
+## 注意事项
+
+1. **严禁使用来历不明的在线订阅转换 API**：将含个人 Token 的订阅链接粘贴到未知第三方网站极易导致流量被盗用。
+2. **定期清理已过期订阅**：不再续费的旧品牌订阅应及时左滑删除，保持首页列表整洁。
+3. **全局路由务必保持「配置 (Config)」**：切勿误设为「代理」，否则国内 App 会全部绕路海外。
+
+---
+
+## FAQ
+
+**Q1：Shadowrocket 更新订阅会清空我之前选好的节点吗？**
+不会。只要节点名称没有发生改变，Shadowrocket 在刷新订阅后会保留您当前的选中状态；只有当服务商下线了您正在使用的那条具体节点时，才需要重新点选一条新节点。
+
+**Q2：为什么首页有些节点名称写着「官网地址」也能点？**
+那是服务商为了方便用户在面板中提醒最新防屏蔽域名而设置的「信息占位节点」，它本身不是真实代理服务器，测速必然超时，切勿选中它作为连接节点。
+
+**Q3：更新订阅时提示「通过代理更新」失败怎么办？**
+当所有旧节点都已经失效时，「通过代理更新」会陷入死锁（试图用失效节点去连订阅服务器）。此时必须先关闭该开关和顶部总开关，改用直连或手机蜂窝网络更新。
+
+**Q4：iPad 和 iPhone 可以同步 Shadowrocket 的订阅列表吗？**
+可以。登录同一个海外区 Apple ID 并开启 iCloud 同步后，可在设置中将配置文件与订阅列表同步至同一账号下的其他苹果设备。
+
+---
+
+## 相关内链
+
+- [Shadowrocket 小火箭 iOS 基础配置教程](/articles/shadowrocket-ios-guide/)
+- [订阅管理与 Clash 订阅导入指南](/articles/subscription-management-guide/)
+- [订阅更新失败排查指南](/articles/subscription-update-failed/)
+- [账号注册与订阅安全实践指南](/articles/privacy-and-account-security/)
+
+## 延伸阅读
+
+- [Stash macOS 与 iOS 客户端教程](/articles/stash-macos-ios-guide/)
+- [节点超时排查与网络诊断](/articles/node-timeout-troubleshooting/)
+- [梯子套餐流量倍率详解](/articles/traffic-multiplier-explained/)

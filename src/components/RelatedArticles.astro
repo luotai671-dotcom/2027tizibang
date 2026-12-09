@@ -1,0 +1,41 @@
+---
+import ArticleCard from './ArticleCard.astro';
+
+interface ArticleItem {
+  id: string;
+  data: {
+    title: string;
+    description: string;
+    categoryLabel: string;
+    publishedAt: Date;
+    tags?: string[];
+    readingTime?: string;
+  };
+}
+
+interface Props {
+  articles: ArticleItem[];
+  title?: string;
+}
+
+const { articles, title = '相关技术文章' } = Astro.props;
+---
+
+{articles.length > 0 && (
+  <section class="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800">
+    <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">{title}</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {articles.map((post) => (
+        <ArticleCard
+          title={post.data.title}
+          description={post.data.description}
+          href={`/articles/${post.id}/`}
+          categoryLabel={post.data.categoryLabel}
+          publishedAt={post.data.publishedAt}
+          tags={post.data.tags}
+          readingTime={post.data.readingTime}
+        />
+      ))}
+    </div>
+  </section>
+)}

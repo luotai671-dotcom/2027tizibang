@@ -1,0 +1,83 @@
+---
+import { SITE } from '@data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonical?: string;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  publishedTime?: string;
+  updatedTime?: string;
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = SITE.description,
+  canonical,
+  ogImage = SITE.defaultOgImage,
+  ogType = 'website',
+  publishedTime,
+  updatedTime,
+  noindex = false,
+} = Astro.props;
+
+const pageTitle = title ? `${title} - ${SITE.title}` : `${SITE.title} - ${SITE.homeSeoTitle}`;
+const canonicalUrl = canonical
+  ? new URL(canonical, SITE.url).toString()
+  : new URL(Astro.url.pathname, SITE.url).toString();
+const ogImageUrl = new URL(ogImage, SITE.url).toString();
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{pageTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonicalUrl} />
+{noindex && <meta name="robots" content="noindex, nofollow" />}
+
+<!-- Favicons & Feed -->
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="alternate icon" type="image/svg+xml" href="/icons/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<script is:inline>
+  if (window.location.protocol === 'file:') {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#0B1728"/><stop offset="100%" stop-color="#2563EB"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M19 50V14M45 50V14" stroke="#FFF" stroke-width="5.5" stroke-linecap="round"/><path d="M19 41H45M19 29H45M19 18H45" stroke="#FFF" stroke-opacity=".92" stroke-width="4.2" stroke-linecap="round"/><path d="M14 48L30 33L38 36L50 16" fill="none" stroke="#22D3EE" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="16" r="4" fill="#22D3EE"/></svg>';
+    document.querySelectorAll('link[rel="icon"], link[rel="alternate icon"]').forEach((el) => {
+      el.setAttribute('href', 'data:image/svg+xml,' + encodeURIComponent(svg));
+    });
+  }
+</script>
+<link rel="alternate" type="application/rss+xml" title={`${SITE.title} RSS`} href="/rss.xml" />
+<link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+
+<!-- Open Graph -->
+<meta property="og:site_name" content={SITE.title} />
+<meta property="og:title" content={pageTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content={ogType} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:image" content={ogImageUrl} />
+<meta property="og:locale" content="zh_CN" />
+{publishedTime && <meta property="article:published_time" content={publishedTime} />}
+{updatedTime && <meta property="article:modified_time" content={updatedTime} />}
+
+<!-- Twitter / Social Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={pageTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImageUrl} />
+
+<!-- Theme init script (prevents FOUC) -->
+<script is:inline>
+  (function () {
+    const stored = localStorage.getItem('tizibang-theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (stored === 'dark' || (!stored && prefersDark)) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  })();
+</script>

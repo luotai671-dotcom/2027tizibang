@@ -1,0 +1,88 @@
+---
+title: 'sing-box 核心架构与配置指南：面向下一代全协议的统一代理平台'
+description: '解析新兴通用代理平台 sing-box 的架构优势、JSON 配置文件结构（Inbounds/Outbounds/Route/DNS）与跨平台部署要点。'
+category: 'clients'
+categoryLabel: '客户端教程'
+primaryKeyword: 'sing-box教程'
+searchIntent: '了解 sing-box 的核心架构优势、配置逻辑以及与传统内核的区别'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['sing-box', '通用内核', 'JSON配置', '跨平台']
+featured: false
+readingTime: '约 6 分钟'
+diagram: '/images/diagrams/proxy-architecture.svg'
+---
+
+## 核心结论
+
+`sing-box` 是目前开源社区中增长最迅速的下一代通用代理平台内核。与早期需要针对不同协议拼接多个内核的做法不同，**sing-box 从底层用统一的 Go 语言架构原生集成了 VLESS + Reality、Hysteria2、Trojan、Shadowsocks-2022、TUIC、WireGuard 等几乎所有现代协议，并内置高性能 Fake-IP DNS 引擎与跨平台 TUN 接管能力**。无论是作为桌面端图形壳（如 v2rayN、GUI.for.SingBox）的底层核心，还是直接运行在 iOS/Android 官方原生客户端（SFA / SFI / SFM）或 Linux 软路由上，sing-box 都展现出极佳的内存效率与架构一致性。
+
+---
+
+## 原理说明
+
+sing-box 之所以能在近年迅速成为众多服务商与开源客户端的底层首选，源于其清晰严谨的模块化管道设计：
+
+### 1. 四大核心配置模块
+
+一份标准的 sing-box `config.json` 配置主要由四个相互解耦的区块组成：
+- **DNS（域名解析引擎）**：负责定义国内外加密 DNS 服务器、Fake-IP 地址池以及域名分流策略，解决 DNS 污染与泄漏。
+- **Inbounds（入站接口）**：定义本地客户端如何接收设备流量，常见包括 `mixed`（HTTP + SOCKS5 混合监听端口）和 `tun`（三层虚拟网卡）。
+- **Outbounds（出站节点）**：存放具体的远程服务器节点（VLESS/Trojan/Hysteria2 等）、`direct` 直连出口、`block` 拦截出口以及 `urltest` 自动选优/`selector` 手动选择策略组。
+- **Route（路由分流规则）**：按照自上而下的优先级，将匹配的域名、IP（GeoIP / Rule-Set `.srs` 二进制规则集）或进程名引导至对应的 Outbound 与 DNS 服务器。
+
+### 2. 高效二进制规则集（`.srs`）
+
+传统基于文本或大型 `.dat` 文件的规则加载往往占用数十 MB 内存，在低配路由器上极易触发 OOM（内存溢出）。sing-box 引入了编译后的轻量级 `.srs`（sing-box rule-set）二进制规则格式，内存占用极低且匹配速度极快，并支持直接通过远程 URL 定时热更新规则集。
+
+---
+
+## 实际操作步骤
+
+普通用户与进阶用户可以通过以下两种方式部署并使用 sing-box：
+
+### 第一步：选择适合自身设备的 sing-box 载体
+
+- **移动端与 macOS（零配置友好）**：iOS/macOS 可在 App Store 下载官方同名应用 `sing-box`（SFI/SFM），Android 可下载官方 `SFA` APK，直接导入服务商提供的 sing-box 专用订阅链接即可一键运行。
+- **Windows / Linux 桌面端**：若偏好丰富可视化操作，推荐在 [v2rayN](/articles/v2rayn-windows-guide/) 中直接将底层内核切换为 `sing-box`；或者在 Linux 软路由上以系统服务（systemd）形式运行原生 `sing-box` 二进制文件。
+
+### 第二步：导入标准 sing-box 订阅配置
+
+登录支持 sing-box 格式的服务商后台，复制专属订阅 URL，在客户端的 **「Profiles / 配置文件」** 中选择新建远程配置（Remote Profile）并启用自动更新。
+
+### 第三步：验证 TUN 接管与规则集加载状态
+
+开启连接后，检查客户端日志（Logs）中是否顺利拉取了 `.srs` 远程规则集（如 `geosite-cn.srs`、`geoip-cn.srs`）。若日志无报错且国内网页可正常直连、境外站点流畅加载，说明路由与 DNS 模块已协同就绪。
+
+### 第四步：在 Dashboard 中监控实时连接与分流命中
+
+sing-box 原生兼容 Clash RESTful API，因此可以通过内置面板或网页版控制台（如 Yacd / Metacubed）实时查看每一条网络请求命中的规则名称与实际出站节点，方便精准调优。
+
+---
+
+## 问题排查
+
+使用 sing-box 体系时最常遇到的两类版本兼容问题：
+
+- **导入旧版订阅提示未知字段或规则语法报错**：sing-box 的配置格式在 1.8、1.10 与 1.11+ 版本间经历了较快的功能迭代（例如旧版 `geoip`/`geosite` 内置数据库逐步全面转向远程 `rule_set`）。如果服务商下发的订阅模板较旧而客户端内核为最新，或反之，会出现格式校验失败。保持服务商模板与客户端版本处于同一主版本周期即可解决。
+- **macOS / iOS 提示无法创建 TUN 接口**：检查是否授予了系统网络扩展（Network Extension）权限，并确认未同时运行其他全局 VPN 软件造成接口冲突。
+
+---
+
+## FAQ
+
+**Q1：作为普通新手用户，应该选 Clash Verge Rev 还是直接用官方 sing-box 客户端？**
+普通新手优先推荐界面友好、中文生态完善的 **Clash Verge Rev** 或 **Shadowrocket**；如果你使用多端统一极简配置、或者对最新协议特性与软路由低内存占用有极致追求，sing-box 会是非常强大的选择。
+
+**Q2：sing-box 和 Mihomo（Clash Meta）内核哪个速度更快？**
+在相同硬件和相同节点线路上，两者的实际传输吞吐几乎没有可感知的差异，瓶颈永远在于跨境物理链路本身。sing-box 的优势主要体现在内存占用更低、配置结构更统一以及对全协议的原生支持。
+
+---
+
+## 延伸阅读
+
+- [v2rayN Windows 客户端配置教程](/articles/v2rayn-windows-guide/)
+- [TUN 模式网络原理与桌面端接管](/articles/tun-mode-networking-guide/)
+- [规则分流配置实战](/articles/rule-routing-configuration/)
+- [DNS 解析与防泄漏技术](/articles/dns-resolution-and-leak-prevention/)

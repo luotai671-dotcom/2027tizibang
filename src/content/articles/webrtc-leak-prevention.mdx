@@ -1,0 +1,124 @@
+---
+title: 'WebRTC 泄漏原理解析与浏览器防真实 IP 暴露设置指南'
+description: '解析浏览器 WebRTC 实时通信协议如何通过 STUN/ICE 穿透机制绕过传统 HTTP 代理暴露真实公网 IP，并提供 Chrome、Edge、Firefox 的实操防护步骤。'
+category: 'guides'
+categoryLabel: '选购指南'
+primaryKeyword: 'WebRTC泄漏防护'
+searchIntent: '理解WebRTC如何绕过代理探测真实IP并在Chrome/Edge/Firefox中有效防护'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['WebRTC泄漏', '隐私安全', '浏览器设置', 'IP防护']
+featured: false
+readingTime: '约 6 分钟'
+diagram: '/images/diagrams/tun-vs-system-proxy.svg'
+---
+
+## 核心结论
+
+即使你已经开启了代理软件且普通 IP 查询网站显示的是海外节点地址，**浏览器内置的 WebRTC（Web Real-Time Communication）实时音视频通信接口依然可能通过底层的 UDP STUN 请求绕过常规 HTTP 系统代理，直接向目标网页暴露你的真实国内公网 IP 或局域网内网 IP**。解决 WebRTC 泄漏的两条最有效路径是：**在系统层面启用支持完整 UDP 转发的 TUN 虚拟网卡模式（让 STUN 包也被迫走代理隧道），以及在浏览器内部通过隐私策略或官方扩展限制 WebRTC 仅使用代理接口**。
+
+---
+
+## 原理说明
+
+要明白为什么浏览器在开了代理的情况下还会「出卖」真实 IP，需要了解 WebRTC 的设计初衷与工作流程：
+
+### 1. 什么是 WebRTC 及其 NAT 穿透需求
+
+WebRTC 是现代主流浏览器（Chrome、Edge、Firefox、Safari）原生内置的网页端实时音视频与 P2P 传输技术。为了让两个浏览器用户在不经过高成本媒体中转服务器的情况下直接建立点对点通话，WebRTC 使用 **ICE（交互式连接建立）** 框架与公共 **STUN 服务器** 来探测本机所有可用网卡接口（包括本地局域网 IP 和运营商分配的真实公网 IP）。
+
+### 2. 系统代理（HTTP/SOCKS5）为什么管不住 WebRTC？
+
+常规浏览器的「系统代理（HTTP 代理）」主要设计用于转发标准的 TCP HTTP/HTTPS 网页请求。而 WebRTC 的 STUN 探测默认使用底层的 **UDP 协议** 直接向系统物理网卡发起请求，根本不经过浏览器的 HTTP 代理端口！于是，网页只需运行几行简单的 JavaScript 调用 `RTCPeerConnection`，就能引导你的浏览器主动向 STUN 服务器发包并读取返回的真实外网 IP。
+
+---
+
+## 实际操作步骤
+
+按以下四步即可检测并彻底封堵浏览器 WebRTC 真实 IP 泄漏：
+
+### 第一步：检测当前浏览器是否存在 WebRTC 泄漏
+
+开启代理并连上任意境外节点，打开浏览器访问 `https://browserleaks.com/webrtc` 或 `https://ipleak.net/`，重点查看页面中的 **WebRTC Leak Test** 区块：
+- 若页面仅显示你的代理节点出口 IP 或显示 `n/a`（无公网 IP 暴露），说明当前环境安全。
+- 若页面列出了你本地宽带的国内公网 IP（甚至暴露了多张本地网卡的内网地址），则存在明确的 WebRTC 泄漏。
+
+### 第二步：在桌面端启用支持 UDP 的 TUN 模式（治本方案）
+
+在 [Clash Verge Rev](/articles/clash-verge-rev-guide/) 或 [v2rayN](/articles/v2rayn-windows-guide/) 中开启 **TUN 虚拟网卡模式**，并确认节点配置中 `udp: true`（注意：部分纯 WebSocket+CDN 节点不支持 UDP）。TUN 模式在三层接管整机全部 TCP 与 UDP 出站流量后，浏览器发出的 STUN UDP 请求也会被强制送入代理隧道，从而从网络层根治泄漏。
+
+### 第三步：针对主流浏览器进行内置设置或策略限制
+
+如果您平时仅使用「系统代理」而非 TUN 模式，必须在浏览器端采取额外防护：
+- **Firefox（火狐浏览器）**：无需安装任何插件！在地址栏输入 `about:config`，搜索 `media.peerconnection.enabled`，双击将其改为 `false`（彻底禁用 WebRTC）；若仍需网页视频会议，可保持开启但将 `media.peerconnection.ice.proxy_only_if_behind_proxy` 设为 `true`。
+- **Chrome / Edge 浏览器**：Chromium 内核默认没有提供关闭 WebRTC 的图形开关，但可通过安装开源信誉良好的隐私控制策略或使用浏览器策略组配置 `WebRtcIPHandlingPolicy` 为 `disable_non_proxied_udp`（禁止非代理 UDP 传输），仅允许通过代理连接建立媒体通道。
+
+### 第四步：重新访问检测页复核
+
+完成设置后重启浏览器并再次访问 `browserleaks.com/webrtc`，确认国内真实公网 IP 已彻底消失。
+
+---
+
+## 参数或配置示例
+
+以下为 Windows/macOS 下针对 Chrome/Edge 企业策略或客户端配套配置参考：
+
+```json
+// Chromium 策略配置：禁止 WebRTC 使用非代理 UDP 接口
+// 可写入系统策略或隐私配置中
+{
+  "WebRtcIPHandlingPolicy": "disable_non_proxied_udp"
+}
+```
+
+```ini
+# Firefox about:config 推荐隐私参数
+media.peerconnection.ice.proxy_only_if_behind_proxy = true
+media.peerconnection.ice.default_address_only = true
+```
+
+---
+
+## 常见错误及解决方法
+
+- **安装了来历不明的「防 WebRTC 泄漏」第三方浏览器插件后反而被窃取数据**：浏览器扩展拥有极高权限，切勿随意安装不知名小众插件。优先选择开启桌面端 TUN 模式，或使用 Firefox 原生 `about:config` 参数。
+- **彻底禁用 WebRTC (`media.peerconnection.enabled = false`) 后网页版腾讯会议、Discord 语音或在线面试打不开麦克风**：彻底禁用会破坏所有网页实时音视频功能。此时应改用 `disable_non_proxied_udp`（仅走代理 UDP）策略配合支持 UDP 的节点即可兼顾隐私与语音通话。
+
+---
+
+## 注意事项
+
+1. 移动端的 Safari（iOS）在较新版本中默认对 WebRTC 本地 IP 暴露做了 mDNS 匿名化保护，降低了局域网 IP 暴露风险，但在蜂窝网络下仍建议通过正规 VPN 扩展（如 Shadowrocket）全接管。
+2. 切记不要与国内会议软件冲突：如果工作需要高频使用网页版国内实时音视频工具，配合 `Rule` 规则分流让国内会议域名直连，同时在浏览器中使用独立的「工作配置档案 (Profile)」。
+
+---
+
+## FAQ
+
+**Q1：WebRTC 泄漏出来的 `xxxx.local` 地址是什么？安全吗？**
+现代浏览器为了减轻局域网指纹追踪，会用 mDNS 生成一个随机的 `.local` 临时主机名来代替你的 `192.168.1.x` 局域网 IP。只要没有暴露真实的公网 IP，`.local` 随机串本身属于正常的隐私保护机制。
+
+**Q2：开启 Clash 的系统代理后，为什么有的检测网站说我有 WebRTC 泄漏，有的却没有？**
+这取决于检测网站使用的 STUN 服务器是否被你的代理规则覆盖，以及浏览器当前对 mDNS 与本地候选地址的屏蔽策略；开启 TUN 模式并启用 `disable_non_proxied_udp` 可以实现最彻底的防护。
+
+**Q3：如果我的代理节点本身不支持 UDP（比如某些 CDN 中转节点），开启 `disable_non_proxied_udp` 会怎样？**
+如果节点不支持 UDP 转发且浏览器禁止了非代理 UDP，WebRTC 会尝试通过 TCP TURN 中继或直接连接失败，但这有效保护了你的真实 IP 不被暴露。
+
+**Q4：流媒体平台或 AI 网站会用 WebRTC 来封号吗？**
+部分风控极其严格的海外平台与金融服务会结合 WebRTC 探测结果作为辅助风控信号，因此消除 WebRTC 泄漏有助于提升账号环境一致性。
+
+---
+
+## 相关内链
+
+- [DNS 泄漏检测实战](/articles/dns-leak-testing-guide/)
+- [账号注册与订阅安全实践指南](/articles/privacy-and-account-security/)
+- [TUN 模式网络原理与配置指南](/articles/tun-mode-networking-guide/)
+- [流媒体与 AI 服务网络连通性评估指南](/articles/streaming-and-ai-unlock-guide/)
+
+## 延伸阅读
+
+- [Clash TUN 模式无法连接排查](/articles/clash-tun-connection-failure/)
+- [HTTPS 与证书验证机制解析](/articles/https-certificate-verification/)
+- [公共 Wi-Fi 使用风险与账号 2FA 安全](/articles/public-wifi-and-2fa-security/)

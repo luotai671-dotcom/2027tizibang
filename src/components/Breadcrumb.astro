@@ -1,0 +1,64 @@
+---
+import { ChevronRight, Home } from 'lucide-astro';
+import { SITE } from '@data/site';
+
+export interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  items: BreadcrumbItem[];
+}
+
+const { items } = Astro.props;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: '首页',
+      item: SITE.url,
+    },
+    ...items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 2,
+      name: item.label,
+      ...(item.href ? { item: new URL(item.href, SITE.url).toString() } : {}),
+    })),
+  ],
+};
+---
+
+<nav aria-label="面包屑导航" class="mb-4 flex items-center flex-wrap gap-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+  <a
+    href="/"
+    class="inline-flex items-center gap-1 hover:text-blue-700 dark:hover:text-sky-400 transition-colors"
+  >
+    <Home class="w-3.5 h-3.5" />
+    <span>首页</span>
+  </a>
+
+  {items.map((item) => (
+    <Fragment>
+      <ChevronRight class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+      {item.href ? (
+        <a
+          href={item.href}
+          class="hover:text-blue-700 dark:hover:text-sky-400 transition-colors"
+        >
+          {item.label}
+        </a>
+      ) : (
+        <span class="font-medium text-slate-800 dark:text-slate-200" aria-current="page">
+          {item.label}
+        </span>
+      )}
+    </Fragment>
+  ))}
+</nav>
+
+<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />

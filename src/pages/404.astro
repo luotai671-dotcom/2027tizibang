@@ -1,0 +1,53 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import BrandLogo from '@components/BrandLogo.astro';
+import { SITE } from '@data/site';
+import { Home, Search } from 'lucide-astro';
+---
+
+<BaseLayout
+  title="页面未找到 (404)"
+  description="抱歉，您访问的页面不存在或已被移动。"
+  noindex={true}
+  showToc={false}
+>
+  <section class="surface-card p-8 sm:p-12 text-center space-y-5 max-w-2xl mx-auto my-8">
+    <div class="flex flex-col items-center gap-3">
+      <a href="/" class="inline-flex items-center gap-3 group">
+        <BrandLogo size="lg" />
+        <div class="text-left leading-tight">
+          <div class="text-lg font-extrabold text-slate-900 dark:text-white">{SITE.title}</div>
+          <div class="text-xs font-medium text-blue-700 dark:text-sky-400">{SITE.englishTitle}</div>
+        </div>
+      </a>
+      <div class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-sky-400 font-extrabold text-sm border border-blue-200 dark:border-blue-800">
+        HTTP 404
+      </div>
+    </div>
+
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+      页面未找到
+    </h1>
+
+    <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+      您请求的 URL 在 2027梯子榜 上不存在，或尚处于规划建设阶段。您可以返回首页或使用站内搜索查找相关技术文档。
+    </p>
+
+    <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors"
+      >
+        <Home class="w-4 h-4" />
+        <span>返回首页</span>
+      </a>
+      <a
+        href="/#site-search"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold transition-colors"
+      >
+        <Search class="w-4 h-4" />
+        <span>站内搜索</span>
+      </a>
+    </div>
+  </section>
+</BaseLayout>

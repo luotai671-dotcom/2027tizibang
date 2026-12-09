@@ -1,0 +1,55 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Breadcrumb from '@components/Breadcrumb.astro';
+import { SITE } from '@data/site';
+
+const tocHeadings = [
+  { depth: 2, slug: 'purpose', text: '内容定位与非商业建议声明' },
+  { depth: 2, slug: 'accuracy', text: '数据准确性与时效性边界' },
+  { depth: 2, slug: 'compliance', text: '合规使用与责任边界' },
+  { depth: 2, slug: 'external-links', text: '第三方外链与风险提示' },
+];
+---
+
+<BaseLayout
+  title="免责声明"
+  description="2027梯子榜（2027tizibang.click）关于技术文档性质、数据时效性、第三方外链及合规使用的正式免责声明。"
+  headings={tocHeadings}
+  tocTitle="免责声明目录"
+  showToc={true}
+>
+  <article class="surface-card p-6 sm:p-8 space-y-6">
+    <Breadcrumb items={[{ label: '免责声明' }]} />
+
+    <header class="pb-5 border-b border-slate-200 dark:border-slate-800">
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+        免责声明
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300">
+        {SITE.title}（{SITE.url}）技术研究与信息参考边界说明
+      </p>
+    </header>
+
+    <div class="prose-portal">
+      <h2 id="purpose">内容定位与非商业建议声明</h2>
+      <p>
+        本站所载全部文章、协议解析、客户端配置教程与架构分析仅用于网络通信技术研究、科研资料检索与信息安全科普参考。本站不直接提供、运营或销售任何跨境代理服务节点，亦不对任何第三方服务商的长期可用性作担保。
+      </p>
+
+      <h2 id="accuracy">数据准确性与时效性边界</h2>
+      <p>
+        跨境网络传输质量受国际海底光缆状态、运营商骨干网路由策略及服务端运维变更等因素影响而动态变化。本站坚持零虚构数据原则，所有已核验信息均标注更新时间与资料来源，但不对第三方服务商在未通知情况下的临时调价或线路变更承担连带责任。
+      </p>
+
+      <h2 id="compliance">合规使用与责任边界</h2>
+      <p>
+        读者在参考本站客户端教程与网络技术文档时，应自觉遵守所在地法律法规及网络服务提供商的相关协议条款，不得将相关技术知识用于任何违法违规用途。因个人不当使用或违反服务商条款导致的账号封禁或财产损失，由使用者自行承担。
+      </p>
+
+      <h2 id="external-links">第三方外链与风险提示</h2>
+      <p>
+        本站部分资料可能包含指向开源软件仓库或品牌官方网站的外部链接。所有外部链接均附加安全隔离属性，读者离开本站访问第三方网站前应自行核实目标站点的安全性、隐私条款与退款政策。
+      </p>
+    </div>
+  </article>
+</BaseLayout>

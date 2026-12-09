@@ -1,0 +1,134 @@
+---
+title: 'Clash TUN 模式无法连接排查：虚拟网卡驱动、服务模式与路由冲突修复'
+description: '针对 Clash Verge Rev 等桌面客户端开启 TUN 模式后出现无法上网、服务安装失败、虚拟网卡未创建或局域网失联的问题，提供系统化修复步骤与配置示例。'
+category: 'troubleshooting'
+categoryLabel: '故障排查'
+primaryKeyword: 'Clash TUN无法连接'
+searchIntent: '解决Clash开启TUN虚拟网卡后无法上网或服务模式安装失败的问题'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['Clash TUN', '虚拟网卡故障', '服务模式', '故障排查']
+featured: false
+readingTime: '约 7 分钟'
+diagram: '/images/diagrams/tun-vs-system-proxy.svg'
+---
+
+## 核心结论
+
+Clash 系客户端（以 Clash Verge Rev 与 Mihomo 内核为代表）开启 TUN 模式后出现无法连接或整机断网，90% 以上源于四类具体技术障碍：**服务模式（Service Mode）权限未正确安装导致无法创建虚拟网卡、DNS 模块未同步启用导致三层流量无法匹配域名规则、与企业 VPN 或游戏加速器发生双虚拟网卡路由环路、以及 `wintun.dll` 驱动组件被安全软件拦截**。修复时切忌反复开关软件，应按「服务权限 → DNS 配置 → 路由排除 → 单一隧道隔离」的顺序逐层定位。
+
+---
+
+## 原理说明
+
+要理解为什么系统代理正常而一开 TUN 就断网，必须先区分两者接管流量的方式差异。系统代理仅在应用层提供一个 `127.0.0.1:7897` 端口，浏览器主动把域名发给该端口即可工作；而 **TUN 模式在操作系统三层（网络层）注册了一块虚拟网卡并接管默认路由**。当数据包到达三层虚拟网卡时，它们已经不再携带原始域名字符串，只剩下目标 IP 地址和端口。因此，TUN 模式高度依赖客户端内置的 **DNS 引擎（尤其是 `enhanced-mode: fake-ip`）** 与 **高权限系统服务进程**。如果服务权限不足导致虚拟网卡创建失败，或者 DNS 引擎未开启导致全部请求变成纯 IP 流量无法命中域名规则，就会立刻表现为全网中断或部分站点超时。
+
+---
+
+## 实际操作步骤
+
+遇到 Clash TUN 模式无法连接时，请按以下五步依次排查修复：
+
+### 第一步：重新安装并验证服务模式（Service Mode）
+
+1. 打开 Clash Verge Rev 左侧 **「设置 (Settings)」**，先将「虚拟网卡模式 (TUN)」开关**关闭**。
+2. 点击 **「服务模式 (Service Mode)」** 右侧的管理图标，若当前显示已安装但仍异常，先点击 **「卸载服务 (Uninstall)」**，等待几秒后再点击 **「安装服务 (Install)」**，并在系统弹窗中授予管理员权限。
+3. 确认服务状态变为绿色正常状态后，再重新打开 TUN 模式开关。
+
+### 第二步：核查 Windows 防火墙与安全软件拦截
+
+打开 Windows 安全中心 →「病毒和威胁防护」→「保护历史记录」，检查 `clash-verge-service.exe`、`mihomo.exe` 或内核目录下的 `wintun.dll` 是否被安全软件隔离。同时检查系统网络连接列表（`ncpa.cpl`）中是否已成功出现名为 `Meta` 或 `Clash` 的虚拟网络适配器。
+
+### 第三步：核对配置文件中的 DNS 与 TUN 核心参数
+
+确保当前激活的订阅配置（或全局扩展配置 Merge）中，DNS 引擎处于开启状态，且 TUN 栈（`stack`）选用兼容性较好的 `mixed` 或 `system`。
+
+### 第四步：关闭多余的系统代理与浏览器代理插件
+
+开启 TUN 模式后，建议关闭主界面的「系统代理」开关，并将浏览器中安装的 SwitchyOmega 等代理扩展设为停用或直连，防止浏览器请求被二次转发到不存在的监听端口。
+
+### 第五步：隔离企业 VPN 与游戏加速器
+
+确认任务管理器中没有正在运行的 WireGuard、OpenVPN、Cisco AnyConnect 或其他游戏加速器虚拟网卡。同一时刻只能保留一个三层虚拟网卡接管默认路由。
+
+---
+
+## 参数或配置示例
+
+以下为适用于 Clash Verge Rev（Mihomo 内核）的最小化可靠 `tun` 与 `dns` 扩展配置参考，可通过客户端「全局扩展配置 (Merge)」注入：
+
+```yaml
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "time.*.com"
+    - "ntp.*.com"
+    - "localhost.ptlogin2.qq.com"
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+
+tun:
+  enable: true
+  stack: mixed
+  dns-hijack:
+    - "any:53"
+  auto-route: true
+  auto-detect-interface: true
+```
+
+---
+
+## 常见错误及解决方法
+
+- **报错 `Start TUN failed: Access is denied`**：权限不足无法创建虚拟网卡。解决方法：卸载并重装 Service Mode，或临时右键客户端图标选择「以管理员身份运行」。
+- **开启 TUN 后所有外网正常，但访问公司内网或家庭 NAS (`192.168.1.x`) 失败**：`fake-ip` 或 `auto-route` 误接管了私有网段。解决方法：在配置中将 `192.168.0.0/16`、`10.0.0.0/8` 置于 `rules` 顶部 `DIRECT`，或在 `tun` 下增加 `route-exclude-address` 排除内网网段。
+- **开启 TUN 后 WSL2（Windows 子系统 Linux）无法联网**：Windows 11 建议在用户目录 `.wslconfig` 中启用 `networkingMode=mirrored` 镜像网络模式即可协同工作。
+
+---
+
+## 注意事项
+
+1. 切勿在关闭服务模式前强行删除安装目录下的核心文件，否则可能残留无效的系统服务项。
+2. 如果只是日常用浏览器看网页，使用系统代理模式即可，无需强制全天候开启 TUN 模式。
+3. 修改配置后若网页依然报错，建议执行一次 `ipconfig /flushdns` 清理操作系统残留的旧 DNS 缓存。
+
+---
+
+## FAQ
+
+**Q1：为什么安装了服务模式后，电脑重启时 TUN 还是没有自动连上？**
+部分系统在开机瞬间物理网卡尚未完成 DHCP 拨号获取 IP，而 `auto-detect-interface` 此时检测不到活跃出口网卡。可在设置中关闭再重开一次 TUN 开关，或稍微延迟客户端的开机自启触发时间。
+
+**Q2：`tun.stack` 选 `system`、`gvisor` 还是 `mixed` 比较好？**
+在 Windows 与 macOS 桌面端，推荐默认使用 `mixed`（TCP 走 system 栈、UDP 走 gvisor 栈），兼顾高吞吐性能与对各类软件的兼容性；若遇到极端驱动兼容性报错可临时切换为 `gvisor` 测试。
+
+**Q3：开启 TUN 模式会比系统代理更耗电吗？**
+会有极其轻微的额外 CPU 占用，因为所有本地与直连的数据包也需要先经过一次虚拟网卡接口再由内核判定直连放行；现代桌面处理器上几乎无感，但在笔记本离电续航敏感场景下可按需切换回系统代理。
+
+**Q4：手机端 Clash Meta for Android 也有类似 TUN 模式无法连接的情况吗？**
+安卓端通过系统 `VpnService` 实现类似功能，若无法连接通常是因为手机系统省电策略杀后台或同时开启了另一款 VPN 应用（安卓系统原生只允许同时激活一个 VPN 服务）。
+
+---
+
+## 相关内链
+
+- [TUN 模式网络原理与配置指南](/articles/tun-mode-networking-guide/)
+- [Clash Verge Rev 桌面端配置教程](/articles/clash-verge-rev-guide/)
+- [多客户端冲突排查与隔离方案](/articles/multi-client-conflict-resolution/)
+- [DNS 解析与防泄漏技术](/articles/dns-resolution-and-leak-prevention/)
+
+## 延伸阅读
+
+- [连接失败诊断与系统化排查](/articles/connection-failed-diagnosis/)
+- [系统代理冲突排查与恢复](/articles/system-proxy-conflict-fix/)
+- [远程办公与跨境开发网络稳定性指南](/articles/remote-work-network-guide/)

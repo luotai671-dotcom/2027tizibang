@@ -1,0 +1,111 @@
+---
+import { X } from 'lucide-astro';
+import BrandLogo from '@components/BrandLogo.astro';
+import navigation from '@data/navigation.json';
+import { SITE } from '@data/site';
+import NavIcon from './NavIcon.astro';
+
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = Astro.url.pathname } = Astro.props;
+
+function isActive(href: string, matchPrefix?: string): boolean {
+  if (href === '/') return currentPath === '/';
+  return matchPrefix ? currentPath.startsWith(matchPrefix) : currentPath.startsWith(href);
+}
+---
+
+<!-- Mobile Backdrop -->
+<div
+  id="mobile-sidebar-backdrop"
+  class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs hidden lg:hidden"
+  aria-hidden="true"
+></div>
+
+<aside
+  id="left-sidebar"
+  aria-label="左侧分类目录导航"
+  class="fixed lg:sticky top-0 lg:top-20 left-0 z-50 lg:z-20 h-screen lg:h-[calc(100vh-5.5rem)] w-72 lg:w-60 shrink-0 bg-white dark:bg-[#0c1729] lg:bg-transparent lg:dark:bg-transparent border-r lg:border-r-0 border-slate-200 dark:border-slate-800 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out overflow-y-auto px-4 py-5 lg:p-0"
+>
+  <!-- Mobile Drawer Header -->
+  <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-200 dark:border-slate-800 lg:hidden">
+    <a href="/" class="flex items-center gap-2 group">
+      <BrandLogo size="sm" />
+      <div class="flex flex-col leading-tight">
+        <span class="text-sm font-bold text-slate-900 dark:text-white">{SITE.title}</span>
+        <span class="text-[10px] text-blue-700 dark:text-sky-400">{SITE.englishTitle}</span>
+      </div>
+    </a>
+    <button
+      id="mobile-sidebar-close"
+      type="button"
+      aria-label="关闭左侧分类导航"
+      class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+    >
+      <X class="w-4 h-4" />
+    </button>
+  </div>
+
+  <div class="space-y-6 lg:pr-2">
+    {navigation.sidebarGroups.map((group) => (
+      <div>
+        <h2 class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          {group.title}
+        </h2>
+        <ul class="space-y-1">
+          {group.items.map((item) => {
+            const active = isActive(item.href, item.matchPrefix);
+            return (
+              <li>
+                <a
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  class:list={[
+                    'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors',
+                    active
+                      ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-sky-300 font-semibold border border-blue-200/80 dark:border-blue-800/70'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-blue-700 dark:hover:text-sky-300',
+                  ]}
+                >
+                  <NavIcon name={item.icon} class="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+  </div>
+</aside>
+
+<script is:inline>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('mobile-sidebar-toggle');
+    const closeBtn = document.getElementById('mobile-sidebar-close');
+    const sidebar = document.getElementById('left-sidebar');
+    const backdrop = document.getElementById('mobile-sidebar-backdrop');
+
+    if (!sidebar || !backdrop) return;
+
+    const openDrawer = () => {
+      sidebar.classList.remove('-translate-x-full');
+      backdrop.classList.remove('hidden');
+      toggleBtn?.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+    };
+
+    const closeDrawer = () => {
+      sidebar.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+      toggleBtn?.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+    };
+
+    toggleBtn?.addEventListener('click', openDrawer);
+    closeBtn?.addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+  });
+</script>

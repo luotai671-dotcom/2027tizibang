@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 300" fill="none">
+  <rect width="840" height="300" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="32" y="42" fill="#0F172A" font-family="system-ui, sans-serif" font-size="18" font-weight="700">多客户端端口与 TUN 冲突排查路径示意图</text>
+
+  <rect x="32" y="84" width="220" height="156" rx="12" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+  <text x="142" y="116" text-anchor="middle" fill="#991B1B" font-family="system-ui, sans-serif" font-size="14" font-weight="700">常见冲突表现</text>
+  <text x="52" y="146" fill="#7F1D1D" font-family="system-ui, sans-serif" font-size="12">• 端口 7890 / 10808 被占用</text>
+  <text x="52" y="172" fill="#7F1D1D" font-family="system-ui, sans-serif" font-size="12">• 双 TUN 虚拟网卡路由环路</text>
+  <text x="52" y="198" fill="#7F1D1D" font-family="system-ui, sans-serif" font-size="12">• 浏览器插件覆盖系统代理</text>
+  <text x="52" y="224" fill="#7F1D1D" font-family="system-ui, sans-serif" font-size="12">• 退出后系统代理未自动清除</text>
+
+  <path d="M252 162H296" stroke="#1D4ED8" stroke-width="2.5"/>
+  <polygon points="296,156 308,162 296,168" fill="#1D4ED8"/>
+
+  <rect x="310" y="84" width="240" height="156" rx="12" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="430" y="116" text-anchor="middle" fill="#1E3A8A" font-family="system-ui, sans-serif" font-size="14" font-weight="700">标准隔离步骤</text>
+  <text x="330" y="146" fill="#334155" font-family="system-ui, sans-serif" font-size="12">1. 仅保留单一主代理客户端运行</text>
+  <text x="330" y="172" fill="#334155" font-family="system-ui, sans-serif" font-size="12">2. 关闭浏览器 SwitchyOmega 等插件</text>
+  <text x="330" y="198" fill="#334155" font-family="system-ui, sans-serif" font-size="12">3. 核查 netstat 监听端口占用</text>
+  <text x="330" y="224" fill="#334155" font-family="system-ui, sans-serif" font-size="12">4. 重置 Windows/macOS 系统代理</text>
+
+  <path d="M550 162H594" stroke="#1D4ED8" stroke-width="2.5"/>
+  <polygon points="594,156 606,162 594,168" fill="#1D4ED8"/>
+
+  <rect x="608" y="84" width="200" height="156" rx="12" fill="#EFF6FF" stroke="#0284C7" stroke-width="2"/>
+  <text x="708" y="132" text-anchor="middle" fill="#0369A1" font-family="system-ui, sans-serif" font-size="14" font-weight="700">恢复单一控制面</text>
+  <text x="708" y="164" text-anchor="middle" fill="#334155" font-family="system-ui, sans-serif" font-size="12">流量流向唯一且可控</text>
+  <text x="708" y="188" text-anchor="middle" fill="#334155" font-family="system-ui, sans-serif" font-size="12">无环路与超时丢包</text>
+</svg>

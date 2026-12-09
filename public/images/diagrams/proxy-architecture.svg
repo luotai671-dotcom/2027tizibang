@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 320" fill="none">
+  <rect width="840" height="320" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="32" y="42" fill="#0F172A" font-family="system-ui, sans-serif" font-size="18" font-weight="700">跨境代理传输基本链路示意图 (2027梯子榜原创)</text>
+
+  <rect x="32" y="96" width="140" height="100" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="102" y="138" text-anchor="middle" fill="#1E3A8A" font-family="system-ui, sans-serif" font-size="15" font-weight="700">本地客户端</text>
+  <text x="102" y="164" text-anchor="middle" fill="#475569" font-family="system-ui, sans-serif" font-size="12">系统代理 / TUN</text>
+
+  <path d="M172 146H212" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="212,140 224,146 212,152" fill="#1D4ED8"/>
+
+  <rect x="226" y="96" width="150" height="100" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+  <text x="301" y="138" text-anchor="middle" fill="#0F172A" font-family="system-ui, sans-serif" font-size="15" font-weight="700">规则与协议封装</text>
+  <text x="301" y="164" text-anchor="middle" fill="#475569" font-family="system-ui, sans-serif" font-size="12">VLESS / Trojan / Hy2</text>
+
+  <path d="M376 146H416" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="416,140 428,146 416,152" fill="#1D4ED8"/>
+
+  <rect x="430" y="96" width="170" height="100" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="515" y="138" text-anchor="middle" fill="#1E3A8A" font-family="system-ui, sans-serif" font-size="15" font-weight="700">入口与跨境专线</text>
+  <text x="515" y="164" text-anchor="middle" fill="#475569" font-family="system-ui, sans-serif" font-size="12">BGP / IEPL / IPLC</text>
+
+  <path d="M600 146H640" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="640,140 652,146 640,152" fill="#1D4ED8"/>
+
+  <rect x="654" y="96" width="154" height="100" rx="12" fill="#0F4C81"/>
+  <text x="731" y="138" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="15" font-weight="700">落地节点与目标</text>
+  <text x="731" y="164" text-anchor="middle" fill="#BAE6FD" font-family="system-ui, sans-serif" font-size="12">DNS 解析与访问</text>
+
+  <text x="32" y="270" fill="#64748B" font-family="system-ui, sans-serif" font-size="12">注：直连流量经规则分流后绕过加密隧道，仅匹配规则的境外请求进入传输链路。</text>
+</svg>

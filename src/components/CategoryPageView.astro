@@ -1,0 +1,238 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Breadcrumb from '@components/Breadcrumb.astro';
+import ArticleCard from '@components/ArticleCard.astro';
+import RankingCard from '@components/RankingCard.astro';
+import BrandCard from '@components/BrandCard.astro';
+import FaqAccordion, { type FaqItem } from '@components/FaqAccordion.astro';
+import categoriesData from '@data/categories.json';
+import brandsData from '@data/brands.json';
+import servicesData from '@data/services.json';
+import ladderFaqData from '@data/ladder-faq.json';
+import { HOME_MODULES } from '@data/homeModules';
+import type { ServiceBrand } from '@data/types';
+import { Database, BookOpen, HelpCircle } from 'lucide-astro';
+
+interface Props {
+  categorySlug: string;
+}
+
+const { categorySlug } = Astro.props;
+const category = categoriesData.categories.find((c) => c.slug === categorySlug);
+if (!category) {
+  throw new Error(`Unknown category slug: ${categorySlug}`);
+}
+
+const modules = HOME_MODULES.filter((m) => m.categorySlug === categorySlug);
+const allArticles = (
+  await getCollection('articles', ({ data }) => !data.draft)
+).sort((a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf());
+
+const articles = allArticles.filter((a) => a.data.category === categorySlug);
+
+function getTopicStats(modId: number, modCatSlug: string) {
+  const list = modId === 20 ? allArticles.slice(0, 12) : allArticles.filter((a) => a.data.category === modCatSlug);
+  const latest =
+    list[0]?.data.updatedAt?.toISOString().split('T')[0] ||
+    list[0]?.data.publishedAt.toISOString().split('T')[0] ||
+    '2026-12-10';
+  return { count: list.length, latest };
+}
+
+const brands = (servicesData.brands || []) as ServiceBrand[];
+const showBrandsSection = categorySlug === 'recommendations' || categorySlug === 'brands';
+
+const categoryFaqMap: Record<string, string[]> = {
+  recommendations: ['faq-01', 'faq-02', 'faq-03', 'faq-04', 'faq-05', 'faq-06', 'faq-07', 'faq-08'],
+  brands: ['faq-09', 'faq-10', 'faq-11', 'faq-12'],
+  'network-tech': ['faq-13', 'faq-14', 'faq-15', 'faq-16', 'faq-17', 'faq-18', 'faq-20'],
+  clients: ['faq-19', 'faq-21', 'faq-22', 'faq-23', 'faq-24'],
+  guides: ['faq-25', 'faq-26', 'faq-27', 'faq-28', 'faq-29', 'faq-30'],
+  troubleshooting: ['faq-15', 'faq-17', 'faq-18', 'faq-22'],
+};
+
+const assignedFaqIds = categoryFaqMap[categorySlug] || [];
+const categoryFaqs = assignedFaqIds
+  .map((id) => (ladderFaqData as FaqItem[]).find((item) => item.id === id))
+  .filter((item): item is FaqItem => Boolean(item));
+
+const tocHeadings = [
+  ...(showBrandsSection ? [{ depth: 2, slug: 'brands-data-section', text: categorySlug === 'recommendations' ? '梯子推荐数据列表' : '品牌资料库与字段规范' }] : []),
+  ...modules.map((m) => ({ depth: 2, slug: m.anchor, text: m.title })),
+  ...(categoryFaqs.length > 0 ? [{ depth: 2, slug: 'category-faq', text: '本栏目常见问题' }] : []),
+  { depth: 2, slug: 'category-articles', text: '栏目文章列表' },
+];
+---
+
+<BaseLayout
+  title={category.name}
+  description={category.description}
+  headings={tocHeadings}
+  tocTitle="栏目目录"
+  showToc={true}
+>
+  <div class="space-y-6">
+    <section class="surface-card p-6 sm:p-8">
+      <Breadcrumb items={[{ label: category.name }]} />
+
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+        {category.name}
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+        {category.description}
+      </p>
+    </section>
+
+    {showBrandsSection && (
+      <section id="brands-data-section" class="surface-card p-6 space-y-4 scroll-mt-24">
+        <div class="flex items-center gap-2">
+          <Database class="w-5 h-5 text-blue-700 dark:text-sky-400" />
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+            {categorySlug === 'recommendations' ? '梯子推荐数据列表' : '品牌资料库与字段规范'}
+          </h2>
+        </div>
+
+        {brands.length > 0 ? (
+          <div class="space-y-4">
+            {categorySlug === 'recommendations'
+              ? brands.map((b, idx) => <RankingCard brand={b} rankIndex={idx + 1} />)
+              : brands.map((b) => <BrandCard brand={b} />)}
+          </div>
+        ) : (
+          <div class="space-y-4">
+            <p class="text-sm text-slate-600 dark:text-slate-300">
+              {brandsData.policy}
+            </p>
+            {categorySlug === 'brands' && (
+              <div class="flex flex-wrap gap-2.5 pt-1">
+                <a
+                  href="/brands/template/"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-700 hover:bg-blue-800 text-white transition-colors"
+                >
+                  查看独立品牌详情页模板
+                </a>
+                <a
+                  href="/articles/brand-plan-comparison/"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  品牌套餐对比框架
+                </a>
+                <a
+                  href="/articles/brand-line-profiles/"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  品牌线路资料规范
+                </a>
+                <a
+                  href="/articles/commercial-disclosure-policy/"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  商业合作披露规范
+                </a>
+              </div>
+            )}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              {Object.entries(brandsData.fieldsSpec).map(([key, label]) => (
+                <div class="surface-muted p-3">
+                  <span class="font-mono text-blue-700 dark:text-sky-400 font-semibold">{key}</span>
+                  <span class="text-slate-500 dark:text-slate-400 ml-2">{label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+    )}
+
+    {modules.length > 0 && (
+      <section class="space-y-4">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white">专题研究</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {modules.map((mod) => {
+            const stats = getTopicStats(mod.id, mod.categorySlug);
+            return (
+              <a
+                id={mod.anchor}
+                href={`/topics/${mod.anchor}/`}
+                class="surface-card p-5 flex flex-col justify-between gap-3 scroll-mt-24 hover:border-blue-400 dark:hover:border-sky-500 hover:shadow-md active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 transition-all group cursor-pointer"
+              >
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="inline-block text-xs font-semibold text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-blue-950/80 px-2.5 py-0.5 rounded-full">
+                      #{String(mod.id).padStart(2, '0')}
+                    </span>
+                    <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      {stats.count} 篇文章 · 更新 {stats.latest}
+                    </span>
+                  </div>
+                  <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-sky-400 transition-colors">
+                    {mod.title}
+                  </h3>
+                  <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{mod.summary}</p>
+                </div>
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                  <div class="flex flex-wrap gap-1.5">
+                    {mod.focusPoints.map((pt) => (
+                      <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        {pt}
+                      </span>
+                    ))}
+                  </div>
+                  <span class="text-xs font-semibold text-blue-700 dark:text-sky-400 group-hover:translate-x-0.5 transition-transform shrink-0">
+                    进入专题 →
+                  </span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    {categoryFaqs.length > 0 && (
+      <section id="category-faq" class="surface-card p-6 space-y-4 scroll-mt-24">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <HelpCircle class="w-5 h-5 text-blue-700 dark:text-sky-400" />
+            {category.name}常见问题解答
+          </h2>
+          <a
+            href="/faq/ladder-recommendation/"
+            class="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline shrink-0"
+          >
+            查看全部 30 个常见问题 →
+          </a>
+        </div>
+        <FaqAccordion items={categoryFaqs} useH3={true} />
+      </section>
+    )}
+
+    <section id="category-articles" class="space-y-4 scroll-mt-24">
+      <div class="flex items-center gap-2">
+        <BookOpen class="w-5 h-5 text-blue-700 dark:text-sky-400" />
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white">栏目文章</h2>
+      </div>
+
+      {articles.length > 0 ? (
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {articles.map((post) => (
+            <ArticleCard
+              title={post.data.title}
+              description={post.data.description}
+              href={`/articles/${post.id}/`}
+              categoryLabel={post.data.categoryLabel}
+              publishedAt={post.data.publishedAt}
+              tags={post.data.tags}
+              readingTime={post.data.readingTime}
+            />
+          ))}
+        </div>
+      ) : (
+        <div class="surface-card p-6 text-sm text-slate-500 dark:text-slate-400">
+          本栏目文章集合结构已就绪，当前阶段暂不填充空壳文章，后续原创 MDX 内容将自动归档显示在此处。
+        </div>
+      )}
+    </section>
+  </div>
+</BaseLayout>

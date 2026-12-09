@@ -1,0 +1,86 @@
+---
+title: 'Shadowrocket 配置教程：iOS 与 iPadOS 小火箭订阅导入与分流设置'
+description: '手把手讲解 iPhone 与 iPad 上 Shadowrocket 的正版获取方式、订阅添加、全局路由规则选型、按需连接与延迟测试设置。'
+category: 'clients'
+categoryLabel: '客户端教程'
+primaryKeyword: 'Shadowrocket配置'
+searchIntent: '在 iPhone 或 iPad 上正确配置 Shadowrocket（小火箭）并优化分流与省电体验'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['Shadowrocket', 'iOS教程', '小火箭', '移动端配置']
+featured: false
+readingTime: '约 6 分钟'
+diagram: '/images/diagrams/client-setup-flow.svg'
+---
+
+## 核心结论
+
+Shadowrocket（俗称「小火箭」）是 iOS 与 iPadOS 平台上功能最全面、协议支持最及时的轻量级代理客户端，原生支持 VLESS + Reality、Trojan、Hysteria2、Shadowsocks-2022 等主流协议。配置 Shadowrocket 的核心要点在于：**通过非国区 App Store 获取正版应用、将「全局路由」设置为「配置 (Config)」而非「代理」、开启「打开时自动更新订阅」以及利用「按需连接」实现无缝切换**。
+
+---
+
+## 原理说明
+
+由于 iOS 系统的沙盒安全机制，第三方应用无法直接修改全局系统代理，所有代理软件均必须通过苹果官方提供的 `NEPacketTunnelProvider`（Network Extension）系统级 VPN 扩展框架来接管流量。Shadowrocket 启动连接后，状态栏顶部（或控制中心）会出现 `VPN` 图标，这代表本地规则分流引擎正在接管手机出站数据包，并根据本地配置规则决定哪些域名走 `DIRECT` 直连、哪些域名加密转发至境外节点。
+
+---
+
+## 实际操作步骤
+
+按以下五步完成 iPhone/iPad 上的标准配置：
+
+### 第一步：准备海外区 Apple ID 并安装正版
+
+由于中国大陆区 App Store 已下架该应用，请使用自己注册的美国、香港或日本等海外区 Apple ID 登录 App Store（切勿在手机「设置」的 iCloud 主账号处登录他人共享账号，仅在 App Store 右上角头像处切换即可），搜索 `Shadowrocket` 并完成购买下载。
+
+### 第二步：添加服务商订阅链接
+
+1. 复制服务商提供的通用订阅链接或 Shadowrocket 专用订阅链接。
+2. 打开 Shadowrocket，点击右上角的 **「+」** 号按钮。
+3. 在「类型」一栏中选择 **「Subscribe」**。
+4. 在「URL」栏粘贴你的订阅链接，「备注」可填写服务商名称，点击右上角 **「完成」** 保存，系统会自动拉取节点列表。
+
+### 第三步：开启订阅自动更新
+
+进入 Shadowrocket 底部栏的 **「设置」 → 「订阅」**：
+- 开启 **「打开时更新」** 与 **「自动后台更新」**，确保节点 IP 变动或维护后手机端能及时同步最新配置。
+
+### 第四步：将全局路由设为「配置 (Config)」并测试延迟
+
+1. 回到首页，找到 **「全局路由」** 选项，务必将其设置为 **「配置 (Config)」**（对应规则分流模式），切勿设为「代理」（全局代理会导致微信、支付宝、国内视频全部绕远路且消耗流量）。
+2. 点击首页列表的 **「连通性测试」**，等待几秒后各节点右侧会显示延迟毫秒数，点选延迟较低的 `1x` 节点。
+3. 打开顶部总开关，首次连接时系统会弹窗请求「添加 VPN 配置」，点击允许并输入锁屏密码即可成功连接。
+
+### 第五步：进阶配置「按需连接」与远程分流规则
+
+若希望在家里路由器已部署代理时自动断开手机端、离开家切到 5G 时自动开启，可进入「设置 → 按需连接」添加 Wi-Fi SSID 例外规则。
+
+---
+
+## 问题排查
+
+iOS 端使用 Shadowrocket 常遇到的典型问题及处理方法：
+
+- **点击「连通性测试」全都是超时（Timeout）**：进入「设置 → 延迟测试方法」，将默认的 `TCP` 尝试切换为 `CONNECT` 或检查测试网址，部分中转节点屏蔽了特定探测方式但实际可正常打开网页。
+- **微信或国内 App 突然无法加载图片**：核查首页「全局路由」是否误切换到了「代理 (Proxy)」；同时确认「配置」选项卡中当前激活的本地规则文件未损坏（可使用软件自带的默认规则或服务商下发的远程规则）。
+- **无法拉取订阅提示 SSL/连接失败**：可先关闭代理，若本地网络屏蔽了订阅域名，请向服务商获取备用订阅网址或暂时开启兼容网络更新，参见 [订阅更新失败排查](/articles/subscription-update-failed/)。
+
+---
+
+## FAQ
+
+**Q1：Shadowrocket 一直挂在后台会很耗电吗？**
+不会。Shadowrocket 采用原生 Swift/C 底层实现，内存占用极低。在无数据交互的待机状态下几乎不消耗额外电量，只有持续大流量下载或高频开启 Hysteria2 UDP 传输时功耗才会略微上升。
+
+**Q2：Shadowrocket 和 Stash 应该选哪一个？**
+Shadowrocket 价格更亲民、极度轻量且对各类冷门新协议跟进最快；Stash 界面更接近 Clash 生态，适合习惯桌面端 Clash 规则体系与策略组交互的进阶用户。可参考 [Stash 客户端教程](/articles/stash-macos-ios-guide/) 进一步对比。
+
+---
+
+## 延伸阅读
+
+- [Stash macOS 与 iOS 客户端配置指南](/articles/stash-macos-ios-guide/)
+- [订阅管理与自动更新实践](/articles/subscription-management-guide/)
+- [订阅更新失败排查指南](/articles/subscription-update-failed/)
+- [节点超时排查与网络诊断](/articles/node-timeout-troubleshooting/)

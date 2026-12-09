@@ -1,0 +1,123 @@
+---
+title: '规则模式与全局模式区别：Rule、Global 与 Direct 适用场景详解'
+description: '对比代理客户端中 Rule（规则）、Global（全局）与 Direct（直连）三种出站模式的工作机制、网速与流量影响，给出日常与排障切换指南。'
+category: 'guides'
+categoryLabel: '选购指南'
+primaryKeyword: '规则模式和全局模式区别'
+searchIntent: '弄清代理客户端Rule、Global与Direct三种出站模式的工作机制与切换时机'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['规则模式', '全局模式', 'Rule模式', '流量节省']
+featured: false
+readingTime: '约 6 分钟'
+diagram: '/images/diagrams/rule-routing-flow.svg'
+---
+
+## 核心结论
+
+在所有主流代理客户端（Clash Verge Rev、Stash、Shadowrocket、v2rayN 等）中，**`Rule`（规则模式）是 99% 日常场景下的唯一正确默认选择**。`Rule` 模式能够自动识别国内外域名与 IP，让微信、淘宝、国内视频与网银走本地宽带 `DIRECT` 直连，仅将境外请求送入代理隧道；而 `Global`（全局模式）会强制把整机所有流量（包含国内高清视频、网盘与局域网）全部绕道海外节点后再折返国内，不仅会严重拖慢国内应用打开速度、触发国内平台异地风控，还会瞬间耗尽昂贵的专线套餐流量。
+
+---
+
+## 原理说明
+
+要理解三种模式的本质差异，只需看清客户端路由引擎在收到请求后的决策分支：
+
+### 1. Rule（规则分流模式）
+
+客户端内置了一张按优先级自上而下排列的分流规则表（涵盖私有局域网网段、特定应用域名集 `Rule-Set`、中国大陆域名列表以及 `GEOIP,CN` 数据库）。当浏览器或 App 发起请求时，内核逐条匹配：命中中国大陆规则则直接走本地物理网卡 `DIRECT` 出站；命中 AI/流媒体或境外规则则交由对应的 `Proxy` 策略组加密转发。这是兼顾速度、省流与兼容性的最优机制。
+
+### 2. Global（全局代理模式）
+
+在 `Global` 模式下，客户端**完全跳过整个规则匹配表**（仅少数客户端保留极基础的 `127.0.0.1` 本地回环豁免），将几乎所有 TCP/UDP 出站流量强行打包发往你在 `GLOBAL` 分组中选定的那一个远程节点。访问国内网站时，数据包要先跨越边境跑到香港或美国落地机房，再由境外机房跨海连回国内服务器，物理延迟暴增数倍，且每一 MB 国内视频缓冲都在扣减你的套餐流量。
+
+### 3. Direct（全局直连模式）
+
+`Direct` 模式下客户端仅保留本地监听端口与基础 DNS 转发，所有流量均直接通过本地物理网卡出站，不经过任何远程代理节点——常用于临时排查「究竟是节点故障还是本地宽带断网」，无需完全退出软件即可一键验证裸连状态。
+
+---
+
+## 实际操作步骤
+
+在常用客户端中按以下规范正确设置并切换出站模式：
+
+### 第一步：在 Clash Verge Rev / Stash 中锁定 Rule 模式
+
+打开客户端「代理 (Proxies)」页面，观察顶部模式切换栏（通常并排显示 `规则 (Rule)`、`全局 (Global)`、`直连 (Direct)`），点击确保高亮选中 **「规则 (Rule)」**。切勿误触切换到「全局」。
+
+### 第二步：在 Shadowrocket（小火箭）中确认「配置」路由
+
+打开 iPhone 版 Shadowrocket 首页，点击 **「全局路由 (Global Routing)」**，务必选择 **「配置 (Config)」**（即等效于桌面端的 Rule 规则模式），不要选择「代理 (Proxy)」。
+
+### 第三步：仅在两类特殊排障场景下临时使用 Global
+
+只有在以下两种情况下才需要短时切换至 `Global`：
+1. **验证冷门小众境外网站是否被误判为直连**：若某新上线海外网站在 `Rule` 下打不开，可临时切到 `Global` 测 10 秒——如果 `Global` 下秒开，说明节点没问题，只是原规则集尚未收录该域名；此时切回 `Rule` 并为其添加一条前置规则即可。
+2. **快速核对当前节点出口原生 IP 归属**：配合浏览器无痕窗口测试特定地区 IP 识别结果，测试完立即切回 `Rule`。
+
+---
+
+## 参数或配置示例
+
+以下为 Mihomo（Clash Meta）配置中控制出站模式与前置例外规则的示例片段，解决特定域名在 `Rule` 模式下分流不准的问题：
+
+```yaml
+mode: rule
+rules:
+  # 强制指定冷门海外工具站走代理
+  - DOMAIN-SUFFIX,example-overseas-tool.io,Proxy
+  # 强制指定学校或公司内网域名直连
+  - DOMAIN-SUFFIX,intranet.company.cn,DIRECT
+  # 局域网与保留地址直连
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  # 中国大陆IP直连
+  - GEOIP,CN,DIRECT,no-resolve
+  # 兜底规则
+  - MATCH,Proxy
+```
+
+---
+
+## 常见错误及解决方法
+
+- **切换到 `Global` 后发现上不了网或所有节点都连不上**：检查 `GLOBAL` 策略组下当前选中的是不是 `DIRECT` 或信息提示节点（如「剩余流量 80GB」伪节点）。`Global` 模式有自己独立的节点选择列表，必须点开 `GLOBAL` 分组选中一条真实可用的境外节点。
+- **在 `Rule` 模式下国内某小众网站打开很慢**：打开客户端「连接 (Connections)」面板查看该域名命中了哪条规则，如果它落入了最后的 `MATCH,Proxy` 兜底规则，只需在前置规则中为它加一条 `DOMAIN-SUFFIX,<域名>,DIRECT` 即可恢复直连满速。
+
+---
+
+## 注意事项
+
+1. 长期开启 `Global` 模式访问国内银行、支付 App 或社交软件，可能因为出口 IP 频繁跳变到境外而触发账号异地安全风控或验证码拦截。
+2. 切勿在 `Global` 模式下进行大型系统更新、Steam 游戏下载或国内网盘同步，否则几分钟内即可耗尽月度流量配额。
+
+---
+
+## FAQ
+
+**Q1：如果我觉得国内网站走海外节点也很快，长期开全局模式有什么坏处？**
+除了白白浪费套餐流量和容易触发国内账号异地风控外，由于境内 CDN 会根据你的出口 IP（香港/美国）分配境外边缘服务器，国内视频与大文件下载速度通常反而比直连慢得多。
+
+**Q2：为什么我选了 `Rule` 模式，但发现国内某个新 App 还是走了代理？**
+因为没有任何规则集能 100% 穷举互联网每天新注册的域名。当新域名未被国内域名表收录、且其使用了海外或未及时更新的 GeoIP 段时，就会命中兜底规则走代理，手动补充一条直连规则即可。
+
+**Q3：`Direct` 模式和完全关闭代理开关有什么区别？**
+完全关闭开关（如关闭系统代理和 TUN）后，系统不再经过客户端；而 `Direct` 模式下流量依然经过客户端内核处理后再直接放行，适合用来隔离排查「是不是远程节点挂了」。
+
+**Q4：v2rayN 里没有写 `Rule` 和 `Global` 这两个词，对应的选项是什么？**
+在 v2rayN 主界面底部状态栏的「路由」下拉框中，「绕过大陆」对应 `Rule` 规则模式，「全局」对应 `Global` 模式，「直连」对应 `Direct` 模式。
+
+---
+
+## 相关内链
+
+- [规则分流配置实战：精确控制国内外出口](/articles/rule-routing-configuration/)
+- [异常流量消耗排查指南](/articles/abnormal-traffic-consumption/)
+- [新手第一次选择梯子的注意事项](/articles/beginner-ladder-precautions/)
+- [Clash Verge Rev 桌面端配置教程](/articles/clash-verge-rev-guide/)
+
+## 延伸阅读
+
+- [Shadowrocket 订阅管理指南](/articles/shadowrocket-subscription-management/)
+- [v2rayN Windows 客户端教程](/articles/v2rayn-windows-guide/)
+- [流媒体与 AI 服务网络连通性评估指南](/articles/streaming-and-ai-unlock-guide/)

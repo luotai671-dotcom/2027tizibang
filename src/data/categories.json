@@ -1,0 +1,89 @@
+{
+  "version": "1.0.0",
+  "categories": [
+    {
+      "id": "recommendations",
+      "slug": "recommendations",
+      "name": "梯子推荐",
+      "shortName": "推荐榜单",
+      "description": "2027梯子推荐核心导读、稳定梯子、便宜梯子与高性价比方案研究框架。",
+      "href": "/recommendations/",
+      "icon": "award",
+      "group": "core",
+      "order": 1,
+      "featuredModules": [1, 2, 4, 5, 6]
+    },
+    {
+      "id": "brands",
+      "slug": "brands",
+      "name": "品牌评测",
+      "shortName": "品牌库",
+      "description": "热门品牌资料库、套餐价格对比、流量倍率解析与晚高峰稳定性实测记录。",
+      "href": "/brands/",
+      "icon": "database",
+      "group": "core",
+      "order": 2,
+      "featuredModules": [3, 8, 9, 10]
+    },
+    {
+      "id": "guides",
+      "slug": "guides",
+      "name": "选购指南",
+      "shortName": "选购指南",
+      "description": "面向新手与进阶用户的梯子选购方法论、测速方法与避坑核查清单。",
+      "href": "/guides/",
+      "icon": "compass",
+      "group": "guides",
+      "order": 3,
+      "featuredModules": [11, 12]
+    },
+    {
+      "id": "network-tech",
+      "slug": "network-tech",
+      "name": "线路技术",
+      "shortName": "线路技术",
+      "description": "专线传输、VLESS协议、DNS解析与跨境网络底层技术研究。",
+      "href": "/network-tech/",
+      "icon": "cpu",
+      "group": "tech",
+      "order": 4,
+      "featuredModules": [7, 17, 18]
+    },
+    {
+      "id": "clients",
+      "slug": "clients",
+      "name": "客户端教程",
+      "shortName": "客户端",
+      "description": "Clash、Shadowrocket、Windows 与 Android 客户端配置与分流教程。",
+      "href": "/clients/",
+      "icon": "laptop",
+      "group": "clients",
+      "order": 5,
+      "featuredModules": [13, 14, 15, 16]
+    },
+    {
+      "id": "troubleshooting",
+      "slug": "troubleshooting",
+      "name": "故障排查",
+      "shortName": "故障排查",
+      "description": "常见断流、DNS污染、订阅拉取失败与端口冲突的系统化排查手册。",
+      "href": "/troubleshooting/",
+      "icon": "wrench",
+      "group": "tech",
+      "order": 6,
+      "featuredModules": [19]
+    },
+    {
+      "id": "about",
+      "slug": "about",
+      "name": "关于本站",
+      "shortName": "关于本站",
+      "description": "2027梯子榜的评测方法论、独立声明、资料溯源标准与推广披露。",
+      "href": "/about/",
+      "icon": "info",
+      "group": "about",
+      "order": 7,
+      "featuredModules": []
+    }
+  ]
+}

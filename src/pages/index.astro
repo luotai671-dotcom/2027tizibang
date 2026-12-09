@@ -1,0 +1,352 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import SearchBox from '@components/SearchBox.astro';
+import BrandDirectory from '@components/BrandDirectory.astro';
+import ArticleCard from '@components/ArticleCard.astro';
+import BrandLogo from '@components/BrandLogo.astro';
+import FaqAccordion, { type FaqItem } from '@components/FaqAccordion.astro';
+import servicesData from '@data/services.json';
+import ladderFaqData from '@data/ladder-faq.json';
+import { SITE } from '@data/site';
+import type { ServiceBrand } from '@data/types';
+import { ShieldCheck, Layers, Cpu, Compass, Laptop, HelpCircle, DollarSign } from 'lucide-astro';
+
+const brands = ([...(servicesData.brands || [])] as ServiceBrand[]).sort((a, b) => a.rank - b.rank);
+const allArticles = (await getCollection('articles', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
+);
+
+const featuredFaqIds = ['faq-01', 'faq-04', 'faq-03', 'faq-08', 'faq-09', 'faq-13'];
+const featuredFaqs = featuredFaqIds
+  .map((id) => (ladderFaqData as FaqItem[]).find((item) => item.id === id))
+  .filter((item): item is FaqItem => Boolean(item));
+
+const tocHeadings = [
+  { depth: 2, slug: 'brands-ranking-section', text: '23家机场推荐排行榜' },
+  { depth: 2, slug: 'featured-shandianshu', text: '闪电鼠主推品牌介绍' },
+  { depth: 2, slug: 'brand-reviews-section', text: '23家品牌深度测评' },
+  { depth: 2, slug: 'line-type-comparison', text: '线路类型对比' },
+  { depth: 2, slug: 'plan-pricing-analysis', text: '套餐价格分析' },
+  { depth: 2, slug: 'beginner-buying-guides', text: '新手选购指南' },
+  { depth: 2, slug: 'network-tech-knowledge', text: '网络技术知识' },
+  { depth: 2, slug: 'client-tutorials-section', text: '客户端教程' },
+  { depth: 2, slug: 'faq-troubleshooting-section', text: '常见问题' },
+  { depth: 2, slug: 'ladder-faq-section', text: '梯子推荐常见问题解答' },
+  { depth: 2, slug: 'latest-original-articles', text: '近期技术文章与更新' },
+];
+
+const websiteJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE.title,
+  alternateName: SITE.englishTitle,
+  url: SITE.url,
+  description: SITE.description,
+  inLanguage: 'zh-CN',
+};
+---
+
+<BaseLayout
+  description={SITE.description}
+  headings={tocHeadings}
+  tocTitle="首页目录导航"
+  showToc={true}
+>
+  <div class="space-y-10">
+    <!-- 1. 品牌首屏介绍 -->
+    <section class="surface-card p-6 sm:p-8 bg-gradient-to-br from-blue-50/90 via-white to-sky-50/70 dark:from-[#0f2342] dark:via-[#0c1729] dark:to-[#0d1f3a] border-blue-200/80 dark:border-blue-900/60">
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <a href="/" class="inline-flex items-center gap-2.5 group">
+          <BrandLogo size="md" />
+          <div class="flex flex-col leading-tight">
+            <span class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">{SITE.title}</span>
+            <span class="text-[11px] font-medium text-blue-700 dark:text-sky-400">{SITE.englishTitle}</span>
+          </div>
+        </a>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-white/90 dark:bg-slate-800 text-blue-700 dark:text-sky-300 border border-blue-200 dark:border-slate-700">
+          <ShieldCheck class="w-3.5 h-3.5" />
+          {SITE.brandNavSub}
+        </span>
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+        {SITE.homeH1}
+      </h1>
+
+      <p class="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
+        {SITE.homeSubtitle}
+      </p>
+
+      <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="surface-card p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">收录机场品牌</div>
+          <div class="text-lg font-bold text-blue-700 dark:text-sky-400 mt-0.5">{brands.length} 家</div>
+        </div>
+        <div class="surface-card p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">品牌独立测评</div>
+          <div class="text-lg font-bold text-blue-700 dark:text-sky-400 mt-0.5">{brands.length} 篇</div>
+        </div>
+        <div class="surface-card p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">技术与选购文章</div>
+          <div class="text-lg font-bold text-blue-700 dark:text-sky-400 mt-0.5">{allArticles.length} 篇</div>
+        </div>
+        <div class="surface-card p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">站内搜索支持</div>
+          <div class="text-lg font-bold text-blue-700 dark:text-sky-400 mt-0.5">Pagefind</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 站内搜索组件 -->
+    <SearchBox />
+
+    <!-- 2. 23家机场推荐排行榜 + 3. 闪电鼠主推品牌介绍 + 4. 23家品牌深度测评 -->
+    <BrandDirectory />
+
+    <!-- 5. 线路类型对比 -->
+    <section id="line-type-comparison" class="surface-card p-6 space-y-4 scroll-mt-24">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <Layers class="w-5 h-5 text-blue-700 dark:text-sky-400" />
+          线路类型对比（IEPL / IPLC / BGP / 直连）
+        </h2>
+        <a href="/network-tech/" class="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline">
+          线路技术专栏 →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <a href="/articles/iepl-dedicated-line/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">IEPL 国际以太网专线</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">二层点对点通道，绕开民用出口拥塞，弹性扩容灵活。</p>
+        </a>
+        <a href="/articles/iplc-dedicated-line/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">IPLC 国际专线电路</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">运营商私有跨境电路，抗晚高峰丢包能力突出。</p>
+        </a>
+        <a href="/articles/bgp-routing-tech/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">BGP 多线入口中转</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">汇聚电信、联通、移动三网接入，消除跨网绕行。</p>
+        </a>
+        <a href="/articles/dedicated-vs-standard-lines/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">专线与普通直连对比</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">从物理拓扑与晚高峰丢包率拆解两者成本与体验差异。</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- 6. 套餐价格分析 -->
+    <section id="plan-pricing-analysis" class="surface-card p-6 space-y-4 scroll-mt-24">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <DollarSign class="w-5 h-5 text-blue-700 dark:text-sky-400" />
+          套餐价格分析与倍率折算
+        </h2>
+        <a href="/recommendations/" class="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline">
+          梯子推荐栏目 →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <a href="/articles/budget-ladder-pricing-analysis/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">便宜梯子与价格结构</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">拆解 8–15 元低价套餐的流量配额与成本边界。</p>
+        </a>
+        <a href="/articles/cost-effective-ladder-selection/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">高性价比梯子选择</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">以单位有效 GB 成本与并发数构建量化选型模型。</p>
+        </a>
+        <a href="/articles/traffic-multiplier-explained/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">套餐流量倍率详解</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">识别 0.5x/1x/2x/5x 扣费差异，避免有效流量虚标。</p>
+        </a>
+        <a href="/articles/monthly-vs-annual-plans/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">月付与年付套餐比较</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">为什么首单必须坚持月付试错与如何核算续费风险。</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- 7. 新手选购指南 -->
+    <section id="beginner-buying-guides" class="surface-card p-6 space-y-4 scroll-mt-24">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <Compass class="w-5 h-5 text-blue-700 dark:text-sky-400" />
+          新手选购指南与测速核查
+        </h2>
+        <a href="/guides/" class="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline">
+          选购指南专栏 →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <a href="/articles/2027-ladder-buying-guide/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">2027完整选购指南</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">从需求基线、协议栈到晚高峰实测的五步采购流程。</p>
+        </a>
+        <a href="/articles/beginner-ladder-precautions/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">新手首次选型注意事项</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">客户端分离认知、订阅安全与零基础避坑清单。</p>
+        </a>
+        <a href="/articles/speed-test-methodology/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">梯子测速基准方法</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">纠正多线程跑分误区，重视单线程吞吐与 TTFB。</p>
+        </a>
+        <a href="/articles/trial-and-refund-checklist/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">试用与退款条款核查</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">付款前确认退款时间窗口、流量上限与手续费规则。</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- 8. 网络技术知识 -->
+    <section id="network-tech-knowledge" class="surface-card p-6 space-y-4 scroll-mt-24">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <Cpu class="w-5 h-5 text-blue-700 dark:text-sky-400" />
+          网络技术知识与协议研究
+        </h2>
+        <a href="/network-tech/" class="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline">
+          全部技术文章 →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <a href="/articles/vless-protocol-architecture/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">VLESS 与 Reality 架构</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">无状态轻量化设计与免自有域名抗主动探测机制。</p>
+        </a>
+        <a href="/articles/trojan-protocol-analysis/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">Trojan 协议技术解析</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">标准 TLS 443 伪装与企业/校园防火墙穿透优势。</p>
+        </a>
+        <a href="/articles/hysteria2-quic-congestion/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">Hysteria2 与 QUIC 拥塞</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">高丢包链路加速原理及应对运营商 UDP 限速策略。</p>
+        </a>
+        <a href="/articles/dns-resolution-and-leak-prevention/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">DNS 解析与防泄漏技术</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">Fake-IP、Redir-Host 与加密 DoH 分流解析链路。</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- 9. 客户端教程 -->
+    <section id="client-tutorials-section" class="surface-card p-6 space-y-4 scroll-mt-24">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <Laptop class="w-5 h-5 text-blue-700 dark:text-sky-400" />
+          全平台客户端配置教程
+        </h2>
+        <a href="/clients/" class="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline">
+          客户端教程中心 →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+        <a href="/articles/clash-verge-rev-guide/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">Clash Verge Rev 桌面教程</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">Windows / macOS 安装、Mihomo 内核与 TUN 配置。</p>
+        </a>
+        <a href="/articles/shadowrocket-ios-guide/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">Shadowrocket 小火箭教程</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">iOS / iPadOS 订阅导入、配置路由与按需连接。</p>
+        </a>
+        <a href="/articles/v2rayn-windows-guide/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">v2rayN Windows 教程</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">Xray/sing-box 多内核切换与绕过大陆路由。</p>
+        </a>
+        <a href="/articles/v2rayng-android-guide/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">v2rayNG Android 教程</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">安卓分应用代理、省电保活与 IPv6 兼容处理。</p>
+        </a>
+        <a href="/articles/sing-box-core-guide/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">sing-box 核心与配置</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">下一代全协议统一核心与 `.srs` 二进制规则集。</p>
+        </a>
+        <a href="/articles/stash-macos-ios-guide/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">Stash 苹果生态教程</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">iOS / macOS / tvOS Clash 规则同步与覆写实战。</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- 10. 常见问题 -->
+    <section id="faq-troubleshooting-section" class="surface-card p-6 space-y-4 scroll-mt-24">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <HelpCircle class="w-5 h-5 text-blue-700 dark:text-sky-400" />
+          常见问题与故障排查
+        </h2>
+        <a href="/troubleshooting/" class="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline">
+          故障排查手册 →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <a href="/articles/ladder-recommendations-faq/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">梯子推荐常见问答</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">解答选型误区、协议兼容、共享风控与备份习惯。</p>
+        </a>
+        <a href="/articles/connection-failed-diagnosis/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">连接失败五步定位法</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">从本地网络、系统时间到端口与节点握手的分层诊断。</p>
+        </a>
+        <a href="/articles/peak-hour-congestion-fix/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">晚高峰卡顿排查优化</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">定位 20:00–23:30 出口拥塞、UDP 限速与热门节点拥挤。</p>
+        </a>
+        <a href="/articles/system-proxy-conflict-fix/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">系统代理冲突恢复</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">解决退出客户端后断网、端口残留与浏览器插件抢占。</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- 梯子推荐常见问题解答（6个精选Accordion） -->
+    <section id="ladder-faq-section" class="surface-card p-6 space-y-5 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1.5">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <HelpCircle class="w-5 h-5 text-blue-700 dark:text-sky-400 shrink-0" />
+            2027梯子推荐常见问题解答
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            围绕梯子推荐、品牌选择、套餐价格、网络稳定性与客户端配置，整理常见问题及实用解决方法。
+          </p>
+        </div>
+        <a
+          href="/faq/ladder-recommendation/"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-700 text-white hover:bg-blue-800 dark:bg-sky-600 dark:hover:bg-sky-500 transition-colors shrink-0 self-start sm:self-auto"
+        >
+          查看全部 30 个常见问题 →
+        </a>
+      </div>
+
+      <FaqAccordion items={featuredFaqs} useH3={true} showCategoryBadge={true} />
+    </section>
+
+    <!-- 11. 近期技术文章与更新 -->
+    <section id="latest-original-articles" class="space-y-4 scroll-mt-24">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white">
+          近期技术文章与更新
+        </h2>
+        <a href="/guides/" class="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline">
+          查看更多指南 →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {allArticles.slice(0, 6).map((post) => (
+          <ArticleCard
+            title={post.data.title}
+            description={post.data.description}
+            href={`/articles/${post.id}/`}
+            categoryLabel={post.data.categoryLabel}
+            publishedAt={post.data.publishedAt}
+            tags={post.data.tags}
+            readingTime={post.data.readingTime}
+          />
+        ))}
+      </div>
+    </section>
+  </div>
+
+  <script type="application/ld+json" set:html={JSON.stringify(websiteJsonLd)} />
+</BaseLayout>

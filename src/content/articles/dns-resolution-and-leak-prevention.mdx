@@ -1,0 +1,90 @@
+---
+title: 'DNS 解析与防泄漏技术：Fake-IP、Redir-Host 与加密 DoH 深度解析'
+description: '详细拆解跨境代理中 DNS 污染、DNS 泄漏与 CDN 调度错位的成因，对比 Fake-IP 与 Redir-Host 机制并给出防泄漏配置方案。'
+category: 'network-tech'
+categoryLabel: '线路技术'
+primaryKeyword: '代理DNS防泄漏'
+searchIntent: '理解代理客户端的 DNS 解析机制（Fake-IP/DoH）并彻底解决 DNS 污染与泄漏问题'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['DNS防泄漏', 'Fake-IP', 'DoH', '分流解析']
+featured: false
+readingTime: '约 7 分钟'
+diagram: '/images/diagrams/dns-leak-prevention.svg'
+---
+
+## 核心结论
+
+在跨境网络访问中，**「能连上节点但网页打不开」或「打开国内网站变慢、境外网站被定位到本地」的故障，超过一半源于 DNS 配置不当**。解决这一问题的核心架构原则是「国内外分流解析」：国内域名交由国内加密 DNS（DoH/DoT）解析以获得就近 CDN 节点，境外域名则通过代理隧道交由远程落地节点解析（或借助 `Fake-IP` 机制直接跳过本地真实 IP 解析），从而彻底杜绝 DNS 污染与本地 DNS 泄漏。
+
+---
+
+## 原理说明
+
+为什么浏览器输入一个网址，仅仅是域名解析环节就会引发如此多的问题？我们需要理解普通明文 DNS 与现代代理内核 DNS 引擎之间的工作差异：
+
+### 1. 明文 UDP 53 端口的污染与劫持
+
+传统操作系统默认通过 UDP 53 端口向本地宽带运营商分配的递归 DNS 服务器发起明文域名查询。由于 UDP 53 既无加密也无身份校验，中间路由设备可以轻易抢答伪造的 IP 地址（DNS 污染），导致设备拿着错误 IP 去连接，即便后续走代理隧道也可能连接失败或触发证书警告。
+
+### 2. 什么是「DNS 泄漏（DNS Leak）」与 CDN 调度错位？
+
+- **DNS 泄漏**：当你在客户端开启代理访问境外网站时，虽然实际 HTTP 数据包走了海外节点，但如果域名解析请求仍然悄悄从本地宽带发往本地运营商 DNS，就会暴露你的访问意图并可能拿到被污染的解析结果。
+- **CDN 调度错位**：相反，如果你把国内视频或大型电商网站也交给海外节点的远程 DNS 去解析，海外 DNS 会返回一个距离美国或香港机房最近的服务器 IP，导致国内网站流量先绕道海外或访问低速边缘节点，国内网速大幅下降。
+
+### 3. Redir-Host 与 Fake-IP 两种主流引擎模式对比
+
+现代内核（如 Mihomo 与 sing-box）主要提供两种 DNS 处理策略：
+- **Redir-Host 模式**：内核拦截本地 DNS 请求并向配置的国内/国外上游 DNS 发起真实查询，拿到真实 IP 后再匹配路由规则（如 GEOIP CN）。优点是系统内能看到真实目标 IP，兼容性较好；缺点是每次新请求都多出一次 DNS 往返延迟，且部分复杂规则可能受历史缓存影响。
+- **Fake-IP 模式**：当本地应用发起 DNS 查询时，内核**不等待外部真实解析结果**，而是瞬间返回一个保留网段（如 `198.18.0.0/16`）的虚拟 IP 给应用，同时在内存记录「虚拟 IP ↔ 域名」映射表。随后当应用向该虚拟 IP 发起 TCP 连接时，内核直接拿着原始域名去匹配分流规则——如果是国内直连，再向本地 DNS 解析真实 IP 并发起直连；如果是境外代理，则直接把**域名字符串**通过加密隧道发给境外落地节点，由落地端完成最终解析。Fake-IP 几乎零等待延迟，且从根源上杜绝了本地 DNS 泄漏。
+
+---
+
+## 实际操作步骤
+
+在客户端部署高可靠、防泄漏的 DNS 分流配置，建议遵循以下四步：
+
+### 第一步：确认订阅自带的 DNS 模块是否启用
+
+导入订阅后，在 [Clash Verge Rev](/articles/clash-verge-rev-guide/) 或 [Stash](/articles/stash-macos-ios-guide/) 设置中确认 `DNS` 开关处于开启状态。绝大多数规范的服务商订阅已内置完整的 `enhanced-mode: fake-ip` 与 `nameserver-policy` 分流配置。
+
+### 第二步：将本地运营商明文 DNS 替换为加密 DoH/DoT
+
+如果自行编写或覆写 DNS 配置，国内直连上游（`default-nameserver` 与国内 `nameserver`）建议配置主流公共加密 DNS（如阿里或腾讯的 DoH 地址），境外 `fallback` 或远程解析则通过代理隧道走 Cloudflare (`1.1.1.1`) 或 Google (`8.8.8.8`) 的 DoH 服务。
+
+### 第三步：配置 Fake-IP 过滤白名单（fake-ip-filter）
+
+部分局域网设备发现协议、Windows 网络连通性检测域名（`msftconnecttest.com`）、NTP 时间同步域名以及国内网游客户端无法接受 `198.18.x.x` 虚拟 IP。务必保留标准的 `fake-ip-filter` 列表，让这些特殊域名始终返回真实 IP。
+
+### 第四步：使用公开工具验证无 DNS 泄漏
+
+开启代理后，在浏览器访问常见的 DNS 泄漏测试页面（如 `ipleak.net` 或 `dnsleaktest.com`），确认检测结果中仅显示你所连落地节点所在地区的上游 DNS（如 Cloudflare、Google 或机房本地 DNS），绝不出现本地宽带运营商省份的 DNS 地址。
+
+---
+
+## 问题排查
+
+DNS 配置异常时，最典型的症状及解决路径如下：
+
+- **修改配置后依然访问失败**：操作系统（Windows/macOS）与浏览器（Chrome/Edge）各自维护着独立的本地 DNS 缓存。调整完客户端 DNS 设置后，应在终端执行清理缓存命令（Windows：`ipconfig /flushdns`），并重启浏览器或访问 `chrome://net-internals/#dns` 清除浏览器内部缓存。
+- **Fake-IP 模式下局域网打印机或 NAS 失联**：检查 `fake-ip-filter` 是否包含 `*.lan`、`*.local` 以及公司内网私有后缀。具体排查流程可参考 [DNS 异常排查指南](/articles/dns-abnormal-troubleshooting/)。
+
+---
+
+## FAQ
+
+**Q1：Fake-IP 模式和 TUN 模式有什么关系？**
+两者常配合使用但属于不同层级：TUN 负责在三层接管所有应用的流量（包括 DNS 请求），而 Fake-IP 负责高效响应这些 DNS 请求并保留原始域名供规则引擎精准分流。
+
+**Q2：浏览器开启了「使用安全 DNS（DoH）」会影响代理客户端吗？**
+会。如果浏览器自己内置开启了强制 DoH，浏览器发起的域名请求会直接变成 HTTPS 流量，可能绕过代理客户端的本地 DNS 引擎，导致分流规则无法拿到域名信息。建议在使用专业代理客户端分流时，关闭浏览器自带的独立 DoH 功能，统一交由代理内核管理。
+
+---
+
+## 延伸阅读
+
+- [DNS 异常排查与系统缓存清理](/articles/dns-abnormal-troubleshooting/)
+- [规则分流配置实战](/articles/rule-routing-configuration/)
+- [TUN 模式网络原理与桌面端接管](/articles/tun-mode-networking-guide/)
+- [Clash Verge Rev 桌面端配置教程](/articles/clash-verge-rev-guide/)

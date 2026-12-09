@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="2027梯子榜分享封面图">
+  <defs>
+    <linearGradient id="ogBg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1728" />
+      <stop offset="60%" stop-color="#0F2342" />
+      <stop offset="100%" stop-color="#1E3A8A" />
+    </linearGradient>
+    <linearGradient id="ogMark" x1="0" y1="0" x2="160" y2="160" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1728" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ogBg)" />
+  <circle cx="1060" cy="120" r="220" fill="#22D3EE" fill-opacity="0.08" />
+  <circle cx="160" cy="540" r="180" fill="#2563EB" fill-opacity="0.16" />
+
+  <!-- Brand Emblem -->
+  <g transform="translate(96, 150)">
+    <rect width="144" height="144" rx="34" fill="url(#ogMark)" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="3" />
+    <path d="M44 110V34M100 110V34" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" />
+    <path d="M44 92H100M44 68H100M44 46H100" stroke="#FFFFFF" stroke-opacity="0.92" stroke-width="8" stroke-linecap="round" />
+    <path d="M32 106L66 74L84 82L112 38" fill="none" stroke="#22D3EE" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M98 38H112V52" fill="none" stroke="#22D3EE" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="32" cy="106" r="6.5" fill="#22D3EE" />
+    <circle cx="66" cy="74" r="6" fill="#FFFFFF" stroke="#22D3EE" stroke-width="4" />
+    <circle cx="112" cy="38" r="6.5" fill="#22D3EE" />
+  </g>
+
+  <!-- Brand Typography -->
+  <text x="276" y="212" fill="#FFFFFF" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="64" font-weight="800">2027梯子榜</text>
+  <text x="276" y="264" fill="#22D3EE" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700" letter-spacing="1.5">2027 Ladder Ranking</text>
+  <text x="96" y="368" fill="#E2E8F0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="34" font-weight="700">2027梯子推荐与品牌评测指南</text>
+  <text x="96" y="424" fill="#94A3B8" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24">梯子推荐 · 品牌评测 · IEPL/IPLC线路研究 · 客户端配置教程</text>
+  <text x="96" y="536" fill="#38BDF8" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="600">https://2027tizibang.click</text>
+</svg>

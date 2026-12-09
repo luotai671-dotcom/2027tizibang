@@ -1,0 +1,130 @@
+{
+  "mainNav": [
+    {
+      "label": "首页",
+      "href": "/",
+      "icon": "home",
+      "description": "2027梯子榜总览与20大核心研究模块"
+    },
+    {
+      "label": "梯子推荐",
+      "href": "/recommendations/",
+      "icon": "award",
+      "matchPrefix": "/recommendations"
+    },
+    {
+      "label": "品牌评测",
+      "href": "/brands/",
+      "icon": "database",
+      "matchPrefix": "/brands"
+    },
+    {
+      "label": "选购指南",
+      "href": "/guides/",
+      "icon": "compass",
+      "matchPrefix": "/guides"
+    },
+    {
+      "label": "线路技术",
+      "href": "/network-tech/",
+      "icon": "cpu",
+      "matchPrefix": "/network-tech"
+    },
+    {
+      "label": "客户端教程",
+      "href": "/clients/",
+      "icon": "laptop",
+      "matchPrefix": "/clients"
+    },
+    {
+      "label": "故障排查",
+      "href": "/troubleshooting/",
+      "icon": "wrench",
+      "matchPrefix": "/troubleshooting"
+    },
+    {
+      "label": "关于本站",
+      "href": "/about/",
+      "icon": "info",
+      "matchPrefix": "/about"
+    }
+  ],
+  "sidebarGroups": [
+    {
+      "id": "portal",
+      "title": "评测与推荐",
+      "items": [
+        { "label": "首页总览", "href": "/", "icon": "home" },
+        { "label": "梯子推荐", "href": "/recommendations/", "icon": "award", "matchPrefix": "/recommendations" },
+        { "label": "品牌评测", "href": "/brands/", "icon": "database", "matchPrefix": "/brands" },
+        { "label": "选购指南", "href": "/guides/", "icon": "compass", "matchPrefix": "/guides" }
+      ]
+    },
+    {
+      "id": "technology",
+      "title": "技术与客户端",
+      "items": [
+        { "label": "线路技术", "href": "/network-tech/", "icon": "cpu", "matchPrefix": "/network-tech" },
+        { "label": "客户端教程", "href": "/clients/", "icon": "laptop", "matchPrefix": "/clients" },
+        { "label": "故障排查", "href": "/troubleshooting/", "icon": "wrench", "matchPrefix": "/troubleshooting" }
+      ]
+    },
+    {
+      "id": "site",
+      "title": "站点信息",
+      "items": [
+        { "label": "关于本站", "href": "/about/", "icon": "info", "matchPrefix": "/about" },
+        { "label": "RSS 订阅", "href": "/rss.xml", "icon": "rss" },
+        { "label": "站点地图", "href": "/sitemap.xml", "icon": "map" }
+      ]
+    }
+  ],
+  "footerColumns": [
+    {
+      "title": "梯子推荐中心",
+      "links": [
+        { "label": "梯子推荐总览", "href": "/recommendations/" },
+        { "label": "2027梯子完整选购指南", "href": "/articles/2027-ladder-buying-guide/" },
+        { "label": "稳定梯子推荐标准", "href": "/articles/stable-ladder-criteria/" },
+        { "label": "高性价比梯子选择", "href": "/articles/cost-effective-ladder-selection/" }
+      ]
+    },
+    {
+      "title": "品牌排行榜与评测",
+      "links": [
+        { "label": "品牌资料库聚合页", "href": "/brands/" },
+        { "label": "独立品牌详情页模板", "href": "/brands/template/" },
+        { "label": "品牌套餐对比框架", "href": "/articles/brand-plan-comparison/" },
+        { "label": "品牌评估方法与标准", "href": "/articles/brand-evaluation-method/" }
+      ]
+    },
+    {
+      "title": "线路技术与网络知识",
+      "links": [
+        { "label": "线路技术专题", "href": "/network-tech/" },
+        { "label": "IEPL 专线技术原理", "href": "/articles/iepl-dedicated-line/" },
+        { "label": "VLESS 协议架构解析", "href": "/articles/vless-protocol-architecture/" },
+        { "label": "DNS 解析与防泄漏", "href": "/articles/dns-resolution-and-leak-prevention/" }
+      ]
+    },
+    {
+      "title": "客户端配置教程",
+      "links": [
+        { "label": "客户端教程中心", "href": "/clients/" },
+        { "label": "Clash Verge Rev 教程", "href": "/articles/clash-verge-rev-guide/" },
+        { "label": "Shadowrocket iOS 教程", "href": "/articles/shadowrocket-ios-guide/" },
+        { "label": "TUN 模式与故障排查", "href": "/troubleshooting/" }
+      ]
+    },
+    {
+      "title": "网站服务与帮助",
+      "links": [
+        { "label": "关于本站", "href": "/about/" },
+        { "label": "免责声明", "href": "/disclaimer/" },
+        { "label": "隐私政策", "href": "/privacy/" },
+        { "label": "RSS 订阅", "href": "/rss.xml" },
+        { "label": "站点地图 (Sitemap)", "href": "/sitemap.xml" }
+      ]
+    }
+  ]
+}

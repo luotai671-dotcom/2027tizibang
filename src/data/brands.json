@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2026-12-09",
+  "policy": "严格实测与可溯源收录原则：第一阶段仅建立数据结构与字段规范，不录入任何虚构品牌或模拟测试数据。",
+  "fieldsSpec": {
+    "name": "品牌名称",
+    "officialUrl": "官网地址",
+    "pricing": "价格体系（币种、月付/季付/年付起步价、计费周期说明）",
+    "lineTypes": "线路类型（如 IEPL、IPLC、BGP、CN2 GIA 等）",
+    "protocols": "支持协议（如 VLESS、Trojan、Shadowsocks、Hysteria2 等）",
+    "deviceLimit": "设备连接数限制说明",
+    "planNotes": "套餐流量、倍率、重置周期等说明",
+    "updatedAt": "数据核验更新时间（ISO 8601）",
+    "sources": "资料来源与核验依据列表",
+    "affiliateDisclosure": "推广与利益披露说明"
+  },
+  "brands": []
+}

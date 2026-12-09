@@ -1,0 +1,46 @@
+---
+import { SITE } from '@data/site';
+
+interface Props {
+  size?: 'sm' | 'md' | 'lg';
+  variant?: 'standard' | 'light' | 'dark' | 'auto';
+  className?: string;
+}
+
+const { size = 'md', variant = 'auto', className = '' } = Astro.props;
+
+const sizeClasses: Record<'sm' | 'md' | 'lg', string> = {
+  sm: 'w-8 h-8',
+  md: 'w-9 h-9 sm:w-10 sm:h-10',
+  lg: 'w-14 h-14',
+};
+---
+
+<span class:list={['inline-flex items-center justify-center shrink-0 transition-all duration-200 group-hover:brightness-110', sizeClasses[size], className]}>
+  {variant === 'auto' ? (
+    <>
+      <img
+        src="/logo-dark.svg"
+        alt={`${SITE.title} (${SITE.englishTitle}) Logo`}
+        width="64"
+        height="64"
+        class="w-full h-full object-contain dark:hidden"
+      />
+      <img
+        src="/logo-light.svg"
+        alt={`${SITE.title} (${SITE.englishTitle}) Logo`}
+        width="64"
+        height="64"
+        class="w-full h-full object-contain hidden dark:block"
+      />
+    </>
+  ) : (
+    <img
+      src={variant === 'light' ? '/logo-light.svg' : variant === 'dark' ? '/logo-dark.svg' : '/logo.svg'}
+      alt={`${SITE.title} (${SITE.englishTitle}) Logo`}
+      width="64"
+      height="64"
+      class="w-full h-full object-contain"
+    />
+  )}
+</span>

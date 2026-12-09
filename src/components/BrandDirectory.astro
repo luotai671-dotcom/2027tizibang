@@ -1,0 +1,275 @@
+---
+import { getCollection } from 'astro:content';
+import RankingCard from './RankingCard.astro';
+import servicesData from '@data/services.json';
+import type { ServiceBrand } from '@data/types';
+import { Search, Megaphone, ExternalLink, BookOpen, ShieldAlert, Tag, Calendar } from 'lucide-astro';
+
+const allBrands = ([...(servicesData.brands || [])] as ServiceBrand[]).sort(
+  (a, b) => a.rank - b.rank
+);
+const featuredBrand = allBrands.find((b) => b.isFeatured) || allBrands[0];
+
+const brandReviews = await getCollection('brandReviews');
+const reviewMap = new Map(brandReviews.map((r) => [r.data.brandSlug, r]));
+---
+
+<div class="space-y-10">
+  <!-- 2. 23家机场推荐排行榜 -->
+  <section id="brands-ranking-section" class="space-y-5 scroll-mt-24">
+    <div class="space-y-2">
+      <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+        2027年23家机场推荐排行榜与深度测评
+      </h2>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        整理23家机场品牌的公开套餐、线路信息、协议支持及独立评测资料，帮助用户从价格、线路和使用需求等维度进行比较。
+      </p>
+      <div class="surface-muted px-4 py-2.5 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2">
+        <ShieldAlert class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <span>{servicesData.rankingPolicy}</span>
+      </div>
+    </div>
+
+    <!-- 分类筛选与品牌名称搜索（严格基于 services.json 真实数据） -->
+    <div class="surface-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div id="brand-filter-bar" class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-filter="all" class="brand-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-700 text-white">
+          全部品牌
+        </button>
+        <button type="button" data-filter="IEPL" class="brand-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          IEPL线路
+        </button>
+        <button type="button" data-filter="IPLC" class="brand-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          IPLC线路
+        </button>
+        <button type="button" data-filter="other-line" class="brand-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          其他线路
+        </button>
+        <button type="button" data-filter="budget" class="brand-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          低价套餐 (≤15元)
+        </button>
+        <button type="button" data-filter="other-price" class="brand-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          其他价格区间 (&gt;15元)
+        </button>
+      </div>
+
+      <div class="relative w-full md:w-64 shrink-0">
+        <Search class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          id="brand-name-search"
+          type="search"
+          placeholder="搜索品牌名称（如 极连云）..."
+          aria-label="按品牌名称筛选"
+          class="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+        />
+      </div>
+    </div>
+
+    <!-- 23家完整排行榜卡片（严格固定 1-23 顺序） -->
+    <div id="brand-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {allBrands.map((brand) => (
+        <RankingCard brand={brand} />
+      ))}
+    </div>
+  </section>
+
+  <!-- 3. 闪电鼠主推品牌介绍 -->
+  {featuredBrand && (
+    <section id="featured-shandianshu" class="surface-card p-6 sm:p-7 border-2 border-amber-400/80 dark:border-amber-500/70 bg-gradient-to-br from-amber-50/60 via-white to-blue-50/70 dark:from-[#1b2238] dark:via-[#0c1729] dark:to-[#0f2342] space-y-4 scroll-mt-24">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white font-extrabold flex flex-col items-center justify-center shadow-sm">
+            <span class="text-[10px] leading-none">主推</span>
+            <span class="text-base leading-tight">#1</span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                主推品牌介绍：{featuredBrand.name}
+              </h2>
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                {featuredBrand.englishBadge}
+              </span>
+              <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                <Megaphone class="w-3.5 h-3.5" />
+                商业合作主推展示
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              固定第 1 位 · {featuredBrand.lineTypes.join(' + ')} · {featuredBrand.protocols.join('/')}
+            </p>
+          </div>
+        </div>
+
+        <div class="text-left sm:text-right">
+          <div class="text-lg font-extrabold text-blue-700 dark:text-sky-400">
+            {featuredBrand.priceDisplay}
+          </div>
+          {featuredBrand.promoCode && (
+            <div class="inline-flex items-center gap-1 text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
+              <Tag class="w-3.5 h-3.5" />
+              <span>优惠码：{featuredBrand.promoCode}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+        {featuredBrand.reviewSummary}
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+        <div class="surface-card p-3">
+          <strong class="text-slate-800 dark:text-slate-100">套餐与价格：</strong>
+          <span class="text-slate-600 dark:text-slate-300">{featuredBrand.planNotes}</span>
+        </div>
+        <div class="surface-card p-3">
+          <strong class="text-slate-800 dark:text-slate-100">主要特点：</strong>
+          <span class="text-slate-600 dark:text-slate-300">{featuredBrand.highlights.join('、')}</span>
+        </div>
+        <div class="surface-card p-3">
+          <strong class="text-slate-800 dark:text-slate-100">注意事项：</strong>
+          <span class="text-slate-600 dark:text-slate-300">{featuredBrand.precautions[0]}</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-amber-200/60 dark:border-slate-800">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a
+            href={featuredBrand.reviewUrl}
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-300 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors"
+          >
+            <BookOpen class="w-4 h-4" />
+            <span>阅读闪电鼠完整测评</span>
+          </a>
+          <a
+            href={`/go.html?id=${featuredBrand.slug}`}
+            target="_blank"
+            rel="nofollow sponsored noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-700 hover:bg-blue-800 text-white transition-colors"
+          >
+            <span>前往闪电鼠官方推广入口</span>
+            <ExternalLink class="w-4 h-4" />
+          </a>
+        </div>
+        <span class="text-[11px] text-slate-500 dark:text-slate-400">
+          {featuredBrand.affiliateDisclosure}
+        </span>
+      </div>
+    </section>
+  )}
+
+  <!-- 4. 23家品牌深度测评专区 -->
+  <section id="brand-reviews-section" class="space-y-4 scroll-mt-24">
+    <div class="flex flex-wrap items-end justify-between gap-2">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+          23家机场品牌独立深度测评
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
+          每家品牌均配有独立撰写的深度测评文章，涵盖公开价格、线路解析、VLESS 兼容、设备限制与未核实字段提示。
+        </p>
+      </div>
+      <span class="text-xs font-medium text-blue-700 dark:text-sky-400">
+        共 {allBrands.length} 篇独立测评
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {allBrands.map((b) => {
+        const rev = reviewMap.get(b.slug);
+        const excerpt = rev?.data.description || b.reviewSummary;
+        const upd = rev?.data.updatedAt
+          ? rev.data.updatedAt.toISOString().split('T')[0]
+          : b.updatedAt;
+        return (
+          <article class="relative surface-card p-5 flex flex-col justify-between gap-3 hover:border-blue-400 dark:hover:border-sky-500 hover:shadow-md active:scale-[0.99] transition-all min-w-0 group">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-sky-300 border border-blue-200/70 dark:border-blue-800">
+                  #{b.rank} · {b.name}
+                </span>
+                <span class="text-xs font-bold text-blue-700 dark:text-sky-400">
+                  {b.priceDisplay}
+                </span>
+              </div>
+
+              <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+                <a
+                  href={b.reviewUrl}
+                  class="after:absolute after:inset-0 group-hover:text-blue-700 dark:group-hover:text-sky-400 focus-visible:outline-2 focus-visible:outline-blue-600 transition-colors"
+                >
+                  {b.name}深度测评
+                </a>
+              </h3>
+
+              <div class="text-xs text-slate-500 dark:text-slate-400">
+                线路类型：{b.lineTypes.join(' + ')}
+              </div>
+
+              <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
+                {excerpt}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+              <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
+                <Calendar class="w-3 h-3" />
+                <span>更新：{upd}</span>
+              </span>
+              <a
+                href={b.reviewUrl}
+                class="font-semibold text-blue-700 dark:text-sky-400 hover:underline shrink-0"
+              >
+                阅读完整测评 →
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+</div>
+
+<script is:inline>
+  document.addEventListener('DOMContentLoaded', () => {
+    const buttons = document.querySelectorAll('.brand-filter-btn');
+    const searchInput = document.getElementById('brand-name-search');
+    const cards = document.querySelectorAll('#brand-cards-grid [data-brand-card]');
+    let activeFilter = 'all';
+
+    const applyFilter = () => {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      cards.forEach((card) => {
+        const name = (card.getAttribute('data-name') || '').toLowerCase();
+        const line = card.getAttribute('data-line') || '';
+        const price = Number(card.getAttribute('data-price') || '0');
+
+        let matchFilter = true;
+        if (activeFilter === 'IEPL') matchFilter = line === 'IEPL';
+        else if (activeFilter === 'IPLC') matchFilter = line === 'IPLC';
+        else if (activeFilter === 'other-line') matchFilter = line !== 'IEPL' && line !== 'IPLC';
+        else if (activeFilter === 'budget') matchFilter = price <= 15;
+        else if (activeFilter === 'other-price') matchFilter = price > 15;
+
+        const matchSearch = !q || name.includes(q);
+        card.classList.toggle('hidden', !(matchFilter && matchSearch));
+      });
+    };
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.getAttribute('data-filter') || 'all';
+        buttons.forEach((b) => {
+          b.classList.remove('bg-blue-700', 'text-white');
+          b.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+        });
+        btn.classList.add('bg-blue-700', 'text-white');
+        btn.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+        applyFilter();
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilter);
+  });
+</script>

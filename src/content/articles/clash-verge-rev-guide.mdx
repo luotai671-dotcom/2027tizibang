@@ -1,0 +1,85 @@
+---
+title: 'Clash Verge Rev 配置教程：Windows 与 macOS 桌面端从安装到分流实战'
+description: '详细演示桌面端开源代理工具 Clash Verge Rev 的安装、订阅导入、Mihomo 内核切换、规则分流与系统代理/TUN 模式设置。'
+category: 'clients'
+categoryLabel: '客户端教程'
+primaryKeyword: 'Clash Verge Rev教程'
+searchIntent: '在 Windows 或 macOS 上正确安装并配置 Clash Verge Rev 实现稳定分流上网'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['Clash Verge Rev', 'Mihomo', 'Windows教程', 'macOS教程']
+featured: false
+readingTime: '约 6 分钟'
+diagram: '/images/diagrams/client-setup-flow.svg'
+---
+
+## 核心结论
+
+Clash Verge Rev 是目前桌面端（Windows、macOS、Linux）最活跃的开源代理客户端之一，底层默认集成了持续更新的 **Mihomo（原 Clash Meta）内核**，能够原生兼容 VLESS + Reality、Hysteria2、Trojan、Shadowsocks-2022 等全部现代协议。正确配置 Clash Verge Rev 的关键在于三点：**从官方 GitHub 仓库获取安装包、保持规则模式（Rule）确保国内直连、以及按需安装服务模式以启用稳定的 TUN 虚拟网卡接管**。
+
+---
+
+## 原理说明
+
+Clash Verge Rev 自身是一个基于 Tauri 框架开发的轻量级图形控制界面（GUI），它负责管理本地订阅文件、渲染节点延迟列表并向操作系统注册代理端口；而真正执行数据包加密封装、DNS 分流与 Rule-Set 规则匹配的则是后台运行的 Mihomo 内核。这种前后端分离的设计使得界面响应迅速且内存占用极低，同时通过「全局扩展配置（Merge / Script）」功能，用户无需手动修改原订阅文件即可统一注入自定义分流或 DNS 防泄漏参数。
+
+---
+
+## 实际操作步骤
+
+按照以下六步即可在电脑上完成从零部署到正常使用的全流程：
+
+### 第一步：下载并安装官方客户端
+
+前往 GitHub 官方项目 `clash-verge-rev/clash-verge-rev` 的 `Releases` 页面，根据系统架构下载对应安装包（Windows 常用 `x64-setup.exe`，Apple Silicon 芯片 Mac 选择 `aarch64.dmg`）。安装完成后首次启动建议选择中文界面。
+
+### 第二步：导入订阅配置文件
+
+1. 登录你所使用的服务商后台，复制标准 Clash / Mihomo 订阅链接。
+2. 打开 Clash Verge Rev 左侧导航栏的 **「订阅 (Profiles)」** 页面。
+3. 将订阅 URL 粘贴至顶部的输入框中，点击右侧 **「导入 (Import)」** 按钮。
+4. 导入成功后，点击选中刚刚生成的订阅卡片（确保卡片边框高亮为激活状态）。建议右键该订阅卡片进入「编辑信息」，将自动更新间隔设置为 `1440` 分钟（24 小时）。
+
+### 第三步：切换至 Rule 规则模式并测速选点
+
+点击左侧 **「代理 (Proxies)」** 选项卡，确认顶部模式切换为 **「规则 (Rule)」**（切勿长期停留在全局 Global 模式）。展开策略组列表，点击测速按钮（闪电图标）刷新所有节点延迟，随后选择一个低延迟且倍率为 `1x` 的常用地区节点。
+
+### 第四步：开启系统代理或 TUN 模式
+
+点击左侧 **「设置 (Settings)」** 页面：
+- **日常浏览器办公**：直接开启 **「系统代理 (System Proxy)」** 开关即可，浏览器会自动通过本地默认端口（如 `7897`）转发流量。
+- **开发终端与全应用接管**：若需要让命令行、`git`、`docker` 或桌面端软件全部走规则分流，请先点击「服务模式 (Service Mode)」右侧的盾牌图标完成安装授权，随后开启 **「虚拟网卡模式 (TUN Mode)」**（此时可关闭系统代理避免重复接管）。具体对比详见 [TUN 模式网络原理](/articles/tun-mode-networking-guide/)。
+
+### 第五步：配置开机自启与静默启动
+
+在「设置」中按需勾选「开机自启」与「静默启动」，确保每次开机后客户端在系统托盘后台自动就绪。
+
+---
+
+## 问题排查
+
+使用 Clash Verge Rev 过程中若遇到异常，可对照以下常见症状排查：
+
+- **订阅导入失败或提示网络超时**：检查本地电脑当前是否残存了旧软件的系统代理设置，或尝试在订阅编辑页勾选「使用系统代理更新 / 代理更新」。详见 [订阅更新失败排查](/articles/subscription-update-failed/)。
+- **开启系统代理后网页打不开**：检查是否同时运行了其他代理工具占用了 `7897` 端口（可参考 [系统代理冲突排查](/articles/system-proxy-conflict-fix/)），或检查电脑系统时间是否准确。
+- **macOS 首次打开提示「已损坏」或无法验证开发者**：这是 macOS Gatekeeper 机制拦截未签名开源软件的常见提示，可在终端对应用执行移除隔离属性命令后正常打开。
+
+---
+
+## FAQ
+
+**Q1：Clash Verge Rev 和以前的老版 Clash for Windows 有什么区别？**
+原版 Clash for Windows 已于 2023 年底停止维护且不再支持 VLESS + Reality、Hysteria2 等新协议；Clash Verge Rev 是社区开源接替者，界面更现代、内存占用更低且持续跟进 Mihomo 最新内核特性。
+
+**Q2：更新订阅后我之前手动选的节点会重置吗？**
+客户端默认会记忆你在各策略组中的手动选择，除非服务商在本次更新中删除或重命名了该节点。
+
+---
+
+## 延伸阅读
+
+- [订阅管理与自动更新实践](/articles/subscription-management-guide/)
+- [TUN 模式网络原理与桌面端接管](/articles/tun-mode-networking-guide/)
+- [系统代理冲突排查与恢复](/articles/system-proxy-conflict-fix/)
+- [客户端无法启动排查指南](/articles/client-startup-failure/)

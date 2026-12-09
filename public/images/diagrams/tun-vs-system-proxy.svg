@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 320" fill="none">
+  <rect width="840" height="320" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="32" y="42" fill="#0F172A" font-family="system-ui, sans-serif" font-size="18" font-weight="700">系统代理 (System Proxy) 与 TUN 虚拟网卡接管范围对比</text>
+
+  <rect x="32" y="72" width="376" height="196" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+  <text x="56" y="104" fill="#0F172A" font-family="system-ui, sans-serif" font-size="15" font-weight="700">模式 A：系统代理 (HTTP / SOCKS5)</text>
+  <text x="56" y="134" fill="#334155" font-family="system-ui, sans-serif" font-size="13">✓ 浏览器（Chrome / Edge / Safari）自动走代理</text>
+  <text x="56" y="162" fill="#334155" font-family="system-ui, sans-serif" font-size="13">✓ 无需管理员权限，资源占用极低</text>
+  <text x="56" y="190" fill="#DC2626" font-family="system-ui, sans-serif" font-size="13">✗ 终端 CLI / 游戏 / 部分 UWP 应用不读取系统代理</text>
+  <text x="56" y="218" fill="#64748B" font-family="system-ui, sans-serif" font-size="12">适用场景：日常网页浏览与轻量办公</text>
+
+  <rect x="432" y="72" width="376" height="196" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="456" y="104" fill="#1E3A8A" font-family="system-ui, sans-serif" font-size="15" font-weight="700">模式 B：TUN 虚拟网卡模式 (L3 接管)</text>
+  <text x="456" y="134" fill="#1E293B" font-family="system-ui, sans-serif" font-size="13">✓ 接管整机全部 TCP / UDP / ICMP 流量</text>
+  <text x="456" y="162" fill="#1E293B" font-family="system-ui, sans-serif" font-size="13">✓ 原生支持终端工具、Docker、游戏与全应用</text>
+  <text x="456" y="190" fill="#1D4ED8" font-family="system-ui, sans-serif" font-size="13">! 需服务模式或管理员权限，避免多客户端同时开启</text>
+  <text x="456" y="218" fill="#475569" font-family="system-ui, sans-serif" font-size="12">适用场景：开发终端、全局应用与防 DNS 泄漏</text>
+</svg>

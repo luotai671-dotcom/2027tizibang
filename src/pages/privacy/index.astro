@@ -1,0 +1,55 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Breadcrumb from '@components/Breadcrumb.astro';
+import { SITE } from '@data/site';
+
+const tocHeadings = [
+  { depth: 2, slug: 'static-architecture', text: '纯静态架构与零后端收集' },
+  { depth: 2, slug: 'local-storage', text: '本地存储（LocalStorage）使用说明' },
+  { depth: 2, slug: 'search-privacy', text: '站内搜索隐私说明' },
+  { depth: 2, slug: 'third-party', text: '第三方托管与外链声明' },
+];
+---
+
+<BaseLayout
+  title="隐私政策"
+  description="2027梯子榜（2027tizibang.click）隐私政策：说明纯静态网站架构、零账号体系、本地主题偏好存储与站内搜索隐私边界。"
+  headings={tocHeadings}
+  tocTitle="隐私政策目录"
+  showToc={true}
+>
+  <article class="surface-card p-6 sm:p-8 space-y-6">
+    <Breadcrumb items={[{ label: '隐私政策' }]} />
+
+    <header class="pb-5 border-b border-slate-200 dark:border-slate-800">
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+        隐私政策
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300">
+        {SITE.title}（{SITE.url}）用户隐私与数据最小化承诺
+      </p>
+    </header>
+
+    <div class="prose-portal">
+      <h2 id="static-architecture">纯静态架构与零后端收集</h2>
+      <p>
+        本站采用 Astro 静态站点生成（SSG）技术构建，不设用户注册系统、不设评论数据库、不主动收集访客的姓名、邮箱、手机号、代理订阅链接或任何个人身份敏感信息。
+      </p>
+
+      <h2 id="local-storage">本地存储（LocalStorage）使用说明</h2>
+      <p>
+        为了记住您的亮色/暗色主题偏好，本站仅在您的浏览器本地存储中使用 <code>tizibang-theme</code> 键值。该数据完全保留在您的本地设备中，不会上传至任何服务器，您可随时通过浏览器清除站点数据予以删除。
+      </p>
+
+      <h2 id="search-privacy">站内搜索隐私说明</h2>
+      <p>
+        本站站内搜索功能由开源工具 Pagefind 提供支持。所有搜索索引分片均作为静态资源下发并在您的浏览器本地内存中完成检索计算，您的搜索关键词不会发送给后端搜索接口。
+      </p>
+
+      <h2 id="third-party">第三方托管与外链声明</h2>
+      <p>
+        静态网页托管服务（如 GitHub Pages / CDN 边缘节点）可能会按行业常规记录基础的访问连接日志用于安全防护与防 DDoS 攻击。当您点击外部链接前往开源项目或第三方网站时，请查阅目标站点的独立隐私政策。
+      </p>
+    </div>
+  </article>
+</BaseLayout>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 300" fill="none">
+  <rect width="840" height="300" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="32" y="42" fill="#0F172A" font-family="system-ui, sans-serif" font-size="18" font-weight="700">客户端标准化配置流程示意图 (订阅 → 分流 → 接管)</text>
+
+  <rect x="32" y="84" width="170" height="120" rx="12" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="117" y="120" text-anchor="middle" fill="#1D4ED8" font-family="system-ui, sans-serif" font-size="14" font-weight="700">STEP 1 · 导入订阅</text>
+  <text x="117" y="148" text-anchor="middle" fill="#475569" font-family="system-ui, sans-serif" font-size="12">粘贴 YAML / 通用订阅</text>
+  <text x="117" y="170" text-anchor="middle" fill="#64748B" font-family="system-ui, sans-serif" font-size="11">设置自动更新周期</text>
+
+  <path d="M202 144H232" stroke="#0284C7" stroke-width="2.5"/>
+  <polygon points="232,138 244,144 232,150" fill="#0284C7"/>
+
+  <rect x="246" y="84" width="170" height="120" rx="12" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="331" y="120" text-anchor="middle" fill="#1D4ED8" font-family="system-ui, sans-serif" font-size="14" font-weight="700">STEP 2 · 选择模式</text>
+  <text x="331" y="148" text-anchor="middle" fill="#475569" font-family="system-ui, sans-serif" font-size="12">推荐 Rule 规则分流</text>
+  <text x="331" y="170" text-anchor="middle" fill="#64748B" font-family="system-ui, sans-serif" font-size="11">国内直连 / 境外代理</text>
+
+  <path d="M416 144H446" stroke="#0284C7" stroke-width="2.5"/>
+  <polygon points="446,138 458,144 446,150" fill="#0284C7"/>
+
+  <rect x="460" y="84" width="170" height="120" rx="12" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="545" y="120" text-anchor="middle" fill="#1D4ED8" font-family="system-ui, sans-serif" font-size="14" font-weight="700">STEP 3 · 节点测速</text>
+  <text x="545" y="148" text-anchor="middle" fill="#475569" font-family="system-ui, sans-serif" font-size="12">URL-Test 延迟基准</text>
+  <text x="545" y="170" text-anchor="middle" fill="#64748B" font-family="system-ui, sans-serif" font-size="11">优先低抖动专线节点</text>
+
+  <path d="M630 144H660" stroke="#0284C7" stroke-width="2.5"/>
+  <polygon points="660,138 672,144 660,150" fill="#0284C7"/>
+
+  <rect x="674" y="84" width="134" height="120" rx="12" fill="#1D4ED8"/>
+  <text x="741" y="120" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="14" font-weight="700">STEP 4 · 启用</text>
+  <text x="741" y="148" text-anchor="middle" fill="#E0F2FE" font-family="system-ui, sans-serif" font-size="12">系统代理或 TUN</text>
+  <text x="741" y="170" text-anchor="middle" fill="#BAE6FD" font-family="system-ui, sans-serif" font-size="11">验证 IP 与 DNS</text>
+
+  <text x="32" y="255" fill="#64748B" font-family="system-ui, sans-serif" font-size="12">适用于 Clash Verge Rev、v2rayN、Shadowrocket、Stash 等主流代理客户端。</text>
+</svg>

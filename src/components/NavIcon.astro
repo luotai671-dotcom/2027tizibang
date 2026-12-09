@@ -1,0 +1,36 @@
+---
+import {
+  Home,
+  Award,
+  Database,
+  Compass,
+  Cpu,
+  Laptop,
+  Wrench,
+  Info,
+  Rss,
+  Map,
+  FileText,
+} from 'lucide-astro';
+
+interface Props {
+  name: string;
+  class?: string;
+}
+
+const { name, class: className = 'w-4 h-4' } = Astro.props;
+---
+
+{name === 'home' && <Home class={className} />}
+{name === 'award' && <Award class={className} />}
+{name === 'database' && <Database class={className} />}
+{name === 'compass' && <Compass class={className} />}
+{name === 'cpu' && <Cpu class={className} />}
+{name === 'laptop' && <Laptop class={className} />}
+{name === 'wrench' && <Wrench class={className} />}
+{name === 'info' && <Info class={className} />}
+{name === 'rss' && <Rss class={className} />}
+{name === 'map' && <Map class={className} />}
+{!['home', 'award', 'database', 'compass', 'cpu', 'laptop', 'wrench', 'info', 'rss', 'map'].includes(name) && (
+  <FileText class={className} />
+)}

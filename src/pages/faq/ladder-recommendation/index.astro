@@ -1,0 +1,264 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Breadcrumb from '@components/Breadcrumb.astro';
+import FaqAccordion, { type FaqItem } from '@components/FaqAccordion.astro';
+import ladderFaqData from '@data/ladder-faq.json';
+import { SITE } from '@data/site';
+import { HelpCircle, ArrowUp, Home, BookOpen, Calendar } from 'lucide-astro';
+
+const faqs = ladderFaqData as FaqItem[];
+
+const categoryDefs = [
+  { id: 'cat-1', name: '梯子推荐与品牌选择', href: '/recommendations/', label: '梯子推荐栏目', desc: '聚焦梯子推荐判断标准、排行榜核心指标、新手起步与高性价比分辨。' },
+  { id: 'cat-2', name: '品牌与套餐选择', href: '/brands/', label: '品牌评测栏目', desc: '梳理品牌资料核对、IEPL/IPLC专线差异、月付年付与流量设备配额选择。' },
+  { id: 'cat-3', name: '稳定性与网络表现', href: '/network-tech/', label: '线路技术栏目', desc: '分析晚高峰拥堵、延迟与丢包判读、地区跨网差异与断线故障排查。' },
+  { id: 'cat-4', name: '协议与客户端', href: '/clients/', label: '客户端教程栏目', desc: '对比主流客户端平台选型、VLESS/Trojan/Shadowsocks协议与订阅管理规范。' },
+  { id: 'cat-5', name: '安全与购买避坑', href: '/guides/', label: '选购指南栏目', desc: '汇总购前资料核查、年付风险、官网辨别、隐私防泄漏与持续复盘方法。' },
+];
+
+const groupedFaqs = categoryDefs.map((cat) => ({
+  ...cat,
+  items: faqs.filter((item) => item.category === cat.name),
+}));
+
+const tocHeadings = [
+  ...groupedFaqs.map((g) => ({ depth: 2, slug: g.id, text: `${g.name}（${g.items.length}）` })),
+  { depth: 2, slug: 'faq-related-guides', text: '推荐延伸阅读' },
+];
+
+const pageTitle = '2027梯子推荐常见问题大全：品牌、价格、稳定性与选购指南';
+const pageDescription = '整理2027年梯子推荐常见问题，涵盖品牌选择、套餐价格、IEPL/IPLC线路、晚高峰稳定性、客户端配置与安全使用，提供实用判断方法和操作建议。';
+const pageCanonical = `${SITE.url}/faq/ladder-recommendation/`;
+
+const webPageJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: pageTitle,
+  description: pageDescription,
+  url: pageCanonical,
+  inLanguage: 'zh-CN',
+  dateModified: '2026-12-10',
+  isPartOf: {
+    '@type': 'WebSite',
+    name: SITE.title,
+    url: SITE.url,
+  },
+};
+
+const faqPageJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((item) => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.answer,
+    },
+  })),
+};
+
+const breadcrumbJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: '首页',
+      item: `${SITE.url}/`,
+    },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: '2027梯子推荐常见问题大全',
+      item: `${SITE.url}/faq/ladder-recommendation/`,
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonical={pageCanonical}
+  headings={tocHeadings}
+  tocTitle="FAQ 分类目录"
+  showToc={true}
+>
+  <div id="top" class="space-y-6 scroll-mt-24">
+    <!-- 顶部导读卡片 -->
+    <section class="surface-card p-6 sm:p-8 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <Breadcrumb items={[{ label: '梯子推荐常见问题大全' }]} />
+        <a
+          href="/"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline"
+        >
+          <Home class="w-3.5 h-3.5" />
+          返回首页
+        </a>
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-50 dark:bg-sky-950/70 text-blue-700 dark:text-sky-300 text-xs font-semibold border border-blue-200/70 dark:border-sky-800/60">
+          <HelpCircle class="w-3.5 h-3.5" />
+          共收录 {faqs.length} 个核心常见问题
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+          2027梯子推荐常见问题大全：品牌、价格、稳定性与选购指南
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+          围绕梯子推荐、品牌资料核验、套餐价格计算、晚高峰网络稳定性、协议与客户端配置以及购前避坑，整理 {faqs.length} 个高频问题的系统化解答。点击任意问题即可展开或收起完整内容。
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/80 dark:border-slate-800">
+        <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+          <Calendar class="w-3.5 h-3.5" />
+          <span>最近更新：2026-12-10</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="faq-expand-all"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-sky-950 dark:hover:text-sky-300 transition-colors cursor-pointer"
+          >
+            全部展开
+          </button>
+          <button
+            type="button"
+            id="faq-collapse-all"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-sky-950 dark:hover:text-sky-300 transition-colors cursor-pointer"
+          >
+            全部收起
+          </button>
+        </div>
+      </div>
+
+      <!-- 分类锚点导航 -->
+      <nav aria-label="FAQ 分类锚点" class="flex flex-wrap gap-2 pt-1">
+        {groupedFaqs.map((g, index) => (
+          <a
+            href={`#${g.id}`}
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 hover:text-blue-700 dark:hover:border-sky-500 dark:hover:text-sky-300 transition-colors"
+          >
+            <span>0{index + 1}</span>
+            <span>{g.name}</span>
+            <span class="text-[11px] text-slate-400">({g.items.length})</span>
+          </a>
+        ))}
+      </nav>
+    </section>
+
+    <!-- 五大分类 FAQ 列表 -->
+    <div id="faq-page-groups" class="space-y-6">
+      {groupedFaqs.map((group) => (
+        <section id={group.id} class="surface-card p-6 space-y-4 scroll-mt-24">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
+            <div class="space-y-1">
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                {group.name}
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                {group.desc}
+              </p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0 self-start sm:self-center">
+              <a
+                href={group.href}
+                class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline"
+              >
+                进入{group.label} →
+              </a>
+              <a
+                href="#top"
+                class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-sky-400"
+              >
+                <ArrowUp class="w-3.5 h-3.5" />
+                返回顶部
+              </a>
+            </div>
+          </div>
+
+          <FaqAccordion items={group.items} useH3={true} />
+        </section>
+      ))}
+    </div>
+
+    <!-- 相关核心文章与返回入口 -->
+    <section id="faq-related-guides" class="surface-card p-6 space-y-4 scroll-mt-24">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <BookOpen class="w-5 h-5 text-blue-700 dark:text-sky-400" />
+          推荐延伸阅读
+        </h2>
+        <a
+          href="#top"
+          class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline"
+        >
+          <ArrowUp class="w-3.5 h-3.5" />
+          返回顶部
+        </a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+        <a href="/articles/2027-ladder-buying-guide/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">2027梯子推荐完整选购指南</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">从线路架构、主流协议到套餐配额的系统核验方法。</p>
+        </a>
+        <a href="/articles/monthly-vs-annual-plans/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">梯子月付与年付套餐比较</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">试错成本、折扣算账与续费周期的风险控制建议。</p>
+        </a>
+        <a href="/articles/peak-hour-congestion-fix/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">晚高峰卡顿排查与优化</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">定位 20:00–23:30 国际出口拥塞与节点切换策略。</p>
+        </a>
+        <a href="/articles/clash-verge-rev-guide/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">Clash Verge Rev 配置教程</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">桌面端订阅导入、Mihomo 内核与规则分流实战。</p>
+        </a>
+        <a href="/articles/shadowrocket-ios-guide/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">Shadowrocket 配置教程</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">iOS 与 iPadOS 订阅管理、分流规则与按需连接。</p>
+        </a>
+        <a href="/brands/" class="surface-muted p-4 hover:border-blue-400 transition-colors">
+          <div class="font-bold text-slate-900 dark:text-white">23家品牌资料库与深度测评</div>
+          <p class="text-slate-600 dark:text-slate-300 mt-1">查看全部 23 家品牌固定排名、起步价、协议与评测页。</p>
+        </a>
+      </div>
+
+      <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 dark:border-slate-800">
+        <a href="/" class="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline">
+          ← 返回 2027梯子榜首页
+        </a>
+        <a href="/recommendations/" class="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline">
+          进入梯子推荐中心 →
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    (function () {
+      const container = document.getElementById('faq-page-groups');
+      const expandBtn = document.getElementById('faq-expand-all');
+      const collapseBtn = document.getElementById('faq-collapse-all');
+      if (!container) return;
+      if (expandBtn) {
+        expandBtn.addEventListener('click', () => {
+          container.querySelectorAll('details').forEach((d) => d.setAttribute('open', ''));
+        });
+      }
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', () => {
+          container.querySelectorAll('details').forEach((d) => d.removeAttribute('open'));
+        });
+      }
+    })();
+  </script>
+
+  <script type="application/ld+json" set:html={JSON.stringify(webPageJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqPageJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />
+</BaseLayout>

@@ -1,0 +1,81 @@
+---
+title: 'Stash macOS 与 iOS 客户端教程：苹果生态下的 Clash 规则与覆写实战'
+description: '介绍苹果全平台（iOS、iPadOS、macOS、tvOS）代理客户端 Stash 的订阅同步、规则覆写（Override）、DNS 引擎与多端协同技巧。'
+category: 'clients'
+categoryLabel: '客户端教程'
+primaryKeyword: 'Stash客户端教程'
+searchIntent: '在 macOS 或 iOS 设备上配置 Stash 客户端并利用规则覆写提升使用体验'
+publishedAt: 2026-12-10
+updatedAt: 2026-12-10
+author: '2027梯子榜研究组'
+tags: ['Stash', 'macOS教程', 'iOS教程', '规则覆写']
+featured: false
+readingTime: '约 6 分钟'
+diagram: '/images/diagrams/rule-routing-flow.svg'
+---
+
+## 核心结论
+
+Stash 是专为苹果生态（iOS、iPadOS、macOS 以及 Apple TV）打造的商业代理客户端，其核心特色在于**完美兼容标准 Clash YAML 订阅格式与策略组交互逻辑，并提供极其强大的可视化「覆写（Override）」与 iCloud 跨设备同步能力**。对于桌面端习惯 Clash Verge Rev 规则体系、同时希望在 iPhone/Mac/Apple TV 上保持完全一致分流体验与精致原生界面的用户而言，Stash 是比传统工具更顺手的进阶选择。
+
+---
+
+## 原理说明
+
+Stash 在苹果系统底层同样依托苹果官方的 `Network Extension` 与 `NEPacketTunnelProvider` 框架实现透明流量接管，并在用户态内置了经过深度内存优化的规则匹配与 Fake-IP DNS 引擎。与其他同类应用相比，Stash 最大的工程亮点是「配置与覆写分离」架构：服务商通过远程订阅下发基础节点与策略组，而用户自己的个性化需求（例如新增几个特定工作域名分流、自定义屏蔽广告规则或调整 DNS 上游）保存在独立的「覆写脚本（Override）」中。这样每次更新服务商订阅时，用户的个性化修改绝不会被覆盖丢失。
+
+---
+
+## 实际操作步骤
+
+在 iPhone 或 Mac 上按以下五步完成 Stash 的标准化部署：
+
+### 第一步：通过海外区 App Store 安装正版 Stash
+
+切换至非国区 Apple ID 登录 App Store，搜索并购买下载正版 `Stash`（注意核对开发者信息与版本号）。一次购买通常支持在同一 Apple ID 下的 iOS 与 macOS 设备间按授权体系协同使用。
+
+### 第二步：导入 Clash 标准配置文件
+
+1. 复制服务商提供的 Clash / Mihomo 订阅链接。
+2. 打开 Stash，进入 **「配置」** 页面，选择 **「从 URL 下载」**。
+3. 粘贴订阅 URL 并命名保存，开启 **「自动更新」**（建议间隔 12 或 24 小时），拉取节点与策略组。
+
+### 第三步：切换运行模式为「规则模式」并测速
+
+回到主界面，确认右上角或顶部状态栏的出站模式处于 **「规则 (Rule)」**。点击 **「策略组」** 即可像桌面端 Clash 一样看到完整的地区分组（如自动选择、香港专线、AI 专属等），点击测速按钮测试各节点延迟并选定常用 `1x` 节点。
+
+### 第四步：开启系统连接并授予 VPN 权限
+
+点击主界面的启动开关，按系统弹窗提示允许添加 VPN 配置。在 macOS 上，首次开启「增强模式（虚拟网卡 TUN）」或系统代理时，按提示输入开机密码授权网络扩展即可。
+
+### 第五步：利用「覆写 (Override)」保持个性化规则不丢失
+
+如果需要将某个特定公司域名强制直连或强制走指定地区节点，不要直接去编辑订阅文件原文（因为下次更新订阅会重置），而是进入 **「覆写」** 面板新建一条规则覆写，添加对应的 `DOMAIN-SUFFIX` 规则并启用即可永久生效。
+
+---
+
+## 问题排查
+
+使用 Stash 过程中常见的两类问题与解决方向：
+
+- **订阅更新提示格式解析错误**：检查服务商下发的订阅是否包含 Stash 暂未兼容的极少数实验性扩展字段，或者联系服务商提供专为 Stash/Clash 优化的标准订阅链接。
+- **macOS 开启 Stash 后终端命令不走代理**：与 Clash Verge Rev 类似，若仅开启「系统代理」而非虚拟网卡接管，终端 CLI 默认不会自动读取。在 Stash macOS 端确认开启 **「网络扩展 / 接管全部流量」**，或参考 [macOS/Windows TUN 模式原理](/articles/tun-mode-networking-guide/) 检查路由状态。
+
+---
+
+## FAQ
+
+**Q1：Stash 支持 VLESS + Reality 和 Hysteria2 吗？**
+支持。Stash 的后续版本已经持续跟进并支持包括 VLESS（含 Reality）、Hysteria2、Trojan 与 Shadowsocks 在内的主流现代协议，但需要保持应用更新至 App Store 最新版本。
+
+**Q2：用 Stash 看 Apple TV 流媒体方便吗？**
+非常方便。Stash 原生提供 tvOS 版本，且支持通过 iCloud 直接把 iPhone 上调试好的配置文件与覆写规则同步到 Apple TV 上，免去在电视遥控器上繁琐输入长串订阅链接的麻烦。
+
+---
+
+## 延伸阅读
+
+- [Shadowrocket 小火箭 iOS 配置指南](/articles/shadowrocket-ios-guide/)
+- [Clash Verge Rev 桌面端配置教程](/articles/clash-verge-rev-guide/)
+- [规则分流配置实战](/articles/rule-routing-configuration/)
+- [订阅更新失败排查指南](/articles/subscription-update-failed/)
